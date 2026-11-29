@@ -44,5 +44,28 @@
         "Run the React, Angular and Vue inventory examples with an optional Node.js and PostgreSQL sync server."
       ]
     }
+  ],
+  "orchestrator": [
+    {
+      "version": "0.1.1",
+      "date": "2026-11-26",
+      "title": "PageSignal Orchestrator — documentation update",
+      "summary": "Public npm installation instructions and corrected integration documentation for the standalone LangGraph workflow SDK.",
+      "notes": [
+        "Corrected outdated unpublished-preview wording and clarified the caller-owned extraction adapter.",
+        "No runtime changes or migration required."
+      ]
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-11-26",
+      "title": "PageSignal Orchestrator — public developer preview",
+      "summary": "Standalone LangGraph workflows for server-side document extraction, evidence review, conditional rechecks and human approval.",
+      "notes": [
+        "Node.js 22+ ESM package with TypeScript declarations.",
+        "Caller-owned extraction, quota reservation and checkpoint adapters.",
+        "Existing SDK and Sync users need no migration. Self-hosted server configuration is independent."
+      ]
+    }
   ]
 }

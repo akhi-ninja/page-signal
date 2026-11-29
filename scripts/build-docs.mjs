@@ -4,10 +4,11 @@ const inline = s => escape(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const lines = readFileSync('README.md','utf8').split('\n');
 // The opening banner and badges are displayed on GitHub.
-if (lines[0] === '<!-- github-readme-header:start -->') {
-  const headerEnd = lines.indexOf('<!-- github-readme-header:end -->');
+while (lines.includes('<!-- github-readme-header:start -->')) {
+  const start = lines.indexOf('<!-- github-readme-header:start -->');
+  const headerEnd = lines.indexOf('<!-- github-readme-header:end -->', start + 1);
   if (headerEnd === -1) throw new Error('Missing GitHub README header closing marker');
-  lines.splice(0, headerEnd + 1);
+  lines.splice(start, headerEnd - start + 1);
 }
 const sections = [];
 let body='', section=null;
