@@ -18,7 +18,8 @@
     "README.md",
     "LICENSE",
     "document-routing.mjs",
-    "extraction-specialists.mjs"
+    "extraction-specialists.mjs",
+    "document-review.mjs"
   ],
   "publishConfig": {
     "access": "public"
