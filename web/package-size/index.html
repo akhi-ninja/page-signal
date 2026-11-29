@@ -3,17 +3,49 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Inspect the published files, unpacked size and runtime dependencies of public npm packages with PageSignal.">
+  <title>npm Package Size Explorer | PageSignal</title>
+  <meta name="description" content="Check the unpacked size of any public npm package, find its largest published files, and estimate disk usage with runtime dependencies. Search by name or version.">
   <link rel="canonical" href="https://www.pagesignal.studio/package-size">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PageSignal">
+  <meta property="og:title" content="npm Package Size Explorer | PageSignal">
+  <meta property="og:description" content="Check the unpacked size of any public npm package, find its largest published files, and estimate disk usage with runtime dependencies. Search by name or version.">
+  <meta property="og:url" content="https://www.pagesignal.studio/package-size">
+  <meta property="og:image" content="https://www.pagesignal.studio/android-chrome-512x512.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+  <meta property="og:image:alt" content="PageSignal logo">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="npm Package Size Explorer | PageSignal">
+  <meta name="twitter:description" content="Check the unpacked size of any public npm package, find its largest published files, and estimate disk usage with runtime dependencies. Search by name or version.">
+  <meta name="twitter:image" content="https://www.pagesignal.studio/android-chrome-512x512.png">
+  <meta name="twitter:image:alt" content="PageSignal logo">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "@id": "https://www.pagesignal.studio/package-size#application",
+    "name": "PageSignal Package Size Explorer",
+    "url": "https://www.pagesignal.studio/package-size",
+    "description": "Check the unpacked size of any public npm package, find its largest published files, and estimate disk usage with runtime dependencies. Search by name or version.",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web",
+    "isAccessibleForFree": true,
+    "isPartOf": {
+      "@id": "https://www.pagesignal.studio/#website"
+    },
+    "image": "https://www.pagesignal.studio/android-chrome-512x512.png"
+  }
+  </script>
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/package-size/explorer.css">
-  <title>Package Size Explorer · PageSignal</title>
   <script src="/package-size/explorer.js" type="module"></script>
 </head>
 <body>
   <header><div class="bar"><a class="brand" href="/"><img src="/pagesignal-icon-84.webp" width="34" height="34" alt="">PageSignal</a><nav><a href="/sync">Sync SDK</a><a href="/docs">Docs</a></nav></div></header>
   <main>
-    <h1>Package size explorer</h1>
+    <h1>npm package size explorer</h1>
     <p class="intro">See what ships in an npm package and how much space its dependencies add.</p>
     <form method="get"><label for="pkg">npm package</label><div class="search"><input id="pkg" name="pkg" required maxlength="280" placeholder="@pagesignal/sync" autocomplete="off" spellcheck="false"><button>Analyze package</button></div></form>
     <div class="examples">Try <a href="?pkg=%40pagesignal%2Fsync">@pagesignal/sync</a><a href="?pkg=react">react</a><a href="?pkg=chalk%404.1.2">chalk@4.1.2</a></div>
@@ -29,5 +61,9 @@
       <details open><summary>Runtime dependencies</summary><div id="dependencies"></div></details>
       <details open><summary>Published files by size</summary><div id="files"></div></details>
     </section>
+    <details>
+      <summary>How is npm package size calculated?</summary>
+      <p>Unpacked size measures the files a publisher ships in one release. The runtime estimate adds each resolved dependency version once and excludes optional, peer and development dependencies. Open the published file list to find the largest files in that release.</p>
+    </details>
   </main>
 </body></html>
