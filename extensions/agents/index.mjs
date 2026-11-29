@@ -49,3 +49,8 @@ export function createDocumentExtractionAdapter({extractPage,reserveModelCall}) 
 export {classifyDocument,createRoutedExtractionAdapter} from './document-routing.mjs';
 
 export {createExtractionSpecialists} from './extraction-specialists.mjs';
+
+export {createVisualAgents,verifyFieldEvidence,validateDocumentOutput} from './document-review.mjs';
+
+export {reconcileDocumentPages} from './multi-page.mjs';
+export {createTargetedRecheckAgent} from './targeted-recheck.mjs';
