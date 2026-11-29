@@ -13,7 +13,7 @@ const validField = f => f && typeof f === 'object' && boundedText(f.label) && f.
 export function reconcileDocumentPages(pages, {maxPages=32}={}) {
  if(!Number.isInteger(maxPages) || maxPages<1 || maxPages>100) throw new Error('Invalid page limit');
  if(!Array.isArray(pages) || !pages.length || pages.length>maxPages) throw new Error('Invalid pages');
- const seenPages=new Set(), groups=new Map(), tables=[], issues=[];
+ const seenPages=new Set(), groups=new Map(), partitionTypes=new Map(), tables=[], issues=[];
  let fieldCount=0, tableCount=0;
  for(const p of pages){
   if(!p || !Number.isSafeInteger(p.pageNumber) || p.pageNumber<1 || seenPages.has(p.pageNumber) ||
@@ -29,9 +29,14 @@ export function reconcileDocumentPages(pages, {maxPages=32}={}) {
   const partition=hasDocumentId ? p.documentId : 'page:'+p.pageNumber;
   if(!hasDocumentId)
    issues.push({code:'boundary_unverified',pageNumber:p.pageNumber});
-  const documentType=boundedText(p.result.document_type) && p.result.document_type.trim() ?
-    p.result.document_type : 'unknown';
+  const documentType=boundedText(p.result.document_type) && p.result.document_type.trim() &&
+    p.result.document_type.length<=256 ? p.result.document_type : 'unknown';
   if(documentType==='unknown') issues.push({code:'document_type_unverified',pageNumber:p.pageNumber});
+  if(hasDocumentId){
+   if(partitionTypes.has(partition) && partitionTypes.get(partition)!==documentType)
+    issues.push({code:'mixed_document_types',pageNumber:p.pageNumber,documentId:partition});
+   else partitionTypes.set(partition,documentType);
+  }
   const validation=validateDocumentOutput(p.result,p.text);
   if(validation.issues.length) issues.push({code:'page_validation',pageNumber:p.pageNumber,details:validation.issues});
   for(const [fieldIndex,f] of p.result.fields.entries()){
