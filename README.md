@@ -559,7 +559,7 @@ The unpublished `@pagesignal/orchestrator` source preview provides server-side L
 
 ### Run the React example
 
-Use Node.js 20 or newer. From a terminal, fetch the prototype, install its dependencies, and run the included React example:
+Use Node.js 20 or newer. From a terminal, fetch the example source, install its dependencies, and run the included React example:
 
 ```sh
 git clone https://github.com/akhi-ninja/page-signal.git buildtrial-source
@@ -576,10 +576,10 @@ The four rows report median cold compilation, a second build with no edits, and 
 
 ### Check your own application or SDK
 
-From the BuildTrial source directory, run `npm pack`. In your own Webpack project's root, install the resulting tarball as a development dependency. Replace the tarball path, configuration filename and esbuild target below with values for your project.
+Install [BuildTrial from npm](https://www.npmjs.com/package/buildtrial) in your Webpack project. Replace the configuration filename and esbuild target with values for your project.
 
 ```sh
-npm install -D /path/to/buildtrial-0.1.0.tgz esbuild-loader@4
+npm install -D buildtrial esbuild-loader@4
 npx buildtrial --config webpack.prod.cjs --target es2020 --runs 3
 ```
 
