@@ -6,7 +6,7 @@ import {readingOptions} from '../web/reading-options.mjs';
 import {reconcileDocument} from '../packages/sdk/document.mjs';
 import {assessScan,verifyFields,reconcilePages} from '../web/document-quality.mjs';
 test('workspace shows review hints, makes no automatic verification call, and requires explicit acceptance',async()=>{
- const html=await readFile(new URL('../web/index.html',import.meta.url),'utf8');
+ const html=await readFile(new URL('../web/extractor.html',import.meta.url),'utf8');
  const dom=new JSDOM(html,{url:'https://example.test',runScripts:'outside-only'});const w=dom.window;
  Object.assign(w,{readingOptions,reconcileDocument,assessScan,verifyFields,reconcilePages,loadOCR:async()=>{},pdfWordBoxes:()=>[],ocrWordBoxes:()=>[]});
  w.PageSignalAccount={state:{configured:true,user:{name:'Test'},authRequired:true},ready:Promise.resolve(),ensureSignedIn:async()=>true,refresh:async()=>{}};

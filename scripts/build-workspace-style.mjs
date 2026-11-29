@@ -1,5 +1,5 @@
 import {readFileSync,writeFileSync} from 'node:fs';
-const path='web/index.html',html=readFileSync(path,'utf8'),css=readFileSync('web/style.css','utf8');
+const path='web/extractor.html',html=readFileSync(path,'utf8'),css=readFileSync('web/style.css','utf8');
 if(/<\/style/i.test(css))throw new Error('Unexpected style closing tag in stylesheet');
 const pattern=/<style id="workspace-style">[\s\S]*?<\/style>|<link rel="stylesheet" href="\/?style\.css">/;
 if(!pattern.test(html))throw new Error('Workspace style placeholder missing');
