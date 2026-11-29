@@ -56,3 +56,14 @@ export function createTargetedRecheckAgent(options:{
  reserveModelCall:(request:{kind:'targeted-recheck';signal:AbortSignal})=>boolean|Promise<boolean>;
  timeoutMs?:number;
 }):(request:TargetedRecheckRequest)=>Promise<TargetedRecheckResponse>;
+
+export type ModelAgentKind='fields'|'tables'|'layout'|'handwriting'|'targeted-recheck';
+export interface ModelRequest {kind:ModelAgentKind;instructions:string;page:{text:string;image:string};target?:ExtractedField;signal?:AbortSignal}
+export interface ModelEvent {kind:ModelAgentKind;modelId:string;status:'completed'|'failed';durationMs:number;estimatedMicros:number}
+export function createModelRouter(options:{
+ models:Array<{id:string;kinds:ModelAgentKind[];estimatedMicros:number;invoke:(request:ModelRequest)=>Promise<unknown>}>;
+ routes:Partial<Record<ModelAgentKind,string[]>>;
+ maxCalls?:number;maxEstimatedMicros?:number;timeoutMs?:number;
+ reserve:(request:{kind:ModelAgentKind;modelId:string;estimatedMicros:number;signal:AbortSignal})=>boolean|Promise<boolean>;
+ onEvent?:(event:ModelEvent)=>void|Promise<void>;
+}):{invoke(request:ModelRequest):Promise<unknown>;snapshot():{calls:number;estimatedMicros:number;maxCalls:number;maxEstimatedMicros:number}};
