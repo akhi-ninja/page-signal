@@ -51,3 +51,6 @@ export {classifyDocument,createRoutedExtractionAdapter} from './document-routing
 export {createExtractionSpecialists} from './extraction-specialists.mjs';
 
 export {createVisualAgents,verifyFieldEvidence,validateDocumentOutput} from './document-review.mjs';
+
+export {reconcileDocumentPages} from './multi-page.mjs';
+export {createTargetedRecheckAgent} from './targeted-recheck.mjs';
