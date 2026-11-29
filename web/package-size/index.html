@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Inspect the published files, unpacked size and runtime dependencies of public npm packages with PageSignal.">
+  <link rel="canonical" href="https://www.pagesignal.studio/package-size">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/package-size/explorer.css">
+  <title>Package Size Explorer · PageSignal</title>
+  <script src="/package-size/explorer.js" type="module"></script>
+</head>
+<body>
+  <header><div class="bar"><a class="brand" href="/"><img src="/pagesignal-icon-84.webp" width="34" height="34" alt="">PageSignal</a><nav><a href="/sync">Sync SDK</a><a href="/docs">Docs</a></nav></div></header>
+  <main>
+    <h1>Package size explorer</h1>
+    <p class="intro">See what ships in an npm package and how much space its dependencies add.</p>
+    <form method="get"><label for="pkg">npm package</label><div class="search"><input id="pkg" name="pkg" required maxlength="280" placeholder="@pagesignal/sync" autocomplete="off" spellcheck="false"><button>Analyze package</button></div></form>
+    <div class="examples">Try <a href="?pkg=%40pagesignal%2Fsync">@pagesignal/sync</a><a href="?pkg=react">react</a><a href="?pkg=chalk%404.1.2">chalk@4.1.2</a></div>
+    <p id="status" role="status"></p>
+    <section id="report" hidden>
+      <h2 id="title"></h2><p id="description"></p>
+      <div class="metrics">
+        <article><h3>Package unpacked</h3><strong id="size"></strong></article>
+        <article><h3>Runtime size estimate</h3><strong id="total"></strong></article>
+        <article><h3>Published files</h3><strong id="count"></strong></article>
+      </div>
+      <p id="coverage"></p>
+      <details open><summary>Runtime dependencies</summary><div id="dependencies"></div></details>
+      <details open><summary>Published files by size</summary><div id="files"></div></details>
+    </section>
+  </main>
+</body></html>

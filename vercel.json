@@ -23,6 +23,7 @@
     }
   },
   "rewrites": [
+    { "source": "/package-size", "destination": "/package-size/index.html" },
     {
       "source": "/api/auth/:path*",
       "destination": "/api/auth"
