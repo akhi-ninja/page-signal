@@ -21,7 +21,8 @@
     "extraction-specialists.mjs",
     "document-review.mjs",
     "multi-page.mjs",
-    "targeted-recheck.mjs"
+    "targeted-recheck.mjs",
+    "model-router.mjs"
   ],
   "publishConfig": {
     "access": "public"
