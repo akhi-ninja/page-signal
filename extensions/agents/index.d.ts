@@ -21,3 +21,38 @@ export interface HandwritingRegion {status:'readable'|'illegible';box:RegionBox;
 export function createVisualAgents(options:{invoke:(request:{kind:'layout'|'handwriting';instructions:string;page:{text:string;image:string};signal:AbortSignal})=>Promise<unknown>;reserveModelCall:(request:{kind:'layout'|'handwriting';signal:AbortSignal})=>boolean|Promise<boolean>;timeoutMs?:number}):{layout(page:{text:string;image:string},context?:{signal?:AbortSignal}):Promise<LayoutRegion[]>;handwriting(page:{text:string;image:string},context?:{signal?:AbortSignal}):Promise<HandwritingRegion[]>};
 export function verifyFieldEvidence(fields:ExtractedField[],sourceText:string):{index:number;status:'literal_match'|'needs_review'}[];
 export function validateDocumentOutput(result:unknown,sourceText:string):{status:'checks_passed'|'needs_review';issues:string[]};
+
+export interface DocumentPage {
+  pageNumber:number;
+  /** Caller-assigned document boundary ID; cross-page merging is disabled without one. */
+  documentId?:string;
+  text:string;
+  result:{document_type?:string;fields:ExtractedField[];tables:ExtractedTable[]};
+}
+export interface ReconciledField {
+  documentId:string;
+  documentType:string;
+  section:string|null;
+  label:string;
+  value:string|null;
+  status:'literal_match'|'conflict'|'needs_review';
+  sources:Array<{pageNumber:number;fieldIndex:number;value:string|null;state:ExtractedField['state'];evidence:string|null;evidenceStatus:'literal_match'|'needs_review'}>;
+}
+export interface ReconciledTable {
+  documentId:string;documentType:string;pageNumber:number;tableIndex:number;
+  status:'literal_match'|'needs_review';columns:string[];rows:(string|null)[][];rowEvidence:(string|null)[];
+}
+export interface ReconciliationIssue {code:string;pageNumber?:number;fieldIndex?:number;tableIndex?:number;documentId?:string;label?:string;section?:string|null;pageNumbers?:number[];details?:string[]}
+export function reconcileDocumentPages(pages:DocumentPage[],options?:{maxPages?:number}):{
+  status:'checks_passed'|'needs_review';fields:ReconciledField[];tables:ReconciledTable[];issues:ReconciliationIssue[];
+};
+export interface TargetedRecheckRequest {page:{text:string;image:string};result:{fields:ExtractedField[];tables:ExtractedTable[];[key:string]:unknown};fieldIndex:number;signal?:AbortSignal}
+export type TargetedRecheckResponse={
+ status:'skipped'|'rejected'|'evidence_repaired'|'proposal_requires_review';
+ attempts:0|1;reason?:string;result:TargetedRecheckRequest['result'];proposal?:ExtractedField;fieldIndex?:number;
+};
+export function createTargetedRecheckAgent(options:{
+ invoke:(request:{kind:'targeted-recheck';instructions:string;page:{text:string;image:string};target:ExtractedField;signal:AbortSignal})=>Promise<unknown>;
+ reserveModelCall:(request:{kind:'targeted-recheck';signal:AbortSignal})=>boolean|Promise<boolean>;
+ timeoutMs?:number;
+}):(request:TargetedRecheckRequest)=>Promise<TargetedRecheckResponse>;
