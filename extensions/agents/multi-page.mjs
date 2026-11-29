@@ -24,9 +24,10 @@ export function reconcileDocumentPages(pages, {maxPages=32}={}) {
   fieldCount+=p.result.fields.length;
   tableCount+=p.result.tables.length;
   if(fieldCount>3000 || tableCount>250) throw new Error('Document reconciliation limit exceeded');
-  const partition = typeof p.documentId==='string' && p.documentId.trim() &&
-    p.documentId.length<=256 ? p.documentId : 'page:'+p.pageNumber;
-  if(partition.startsWith('page:') || !p.documentId)
+  const hasDocumentId=typeof p.documentId==='string' && p.documentId.trim() &&
+    p.documentId.length<=256 && !p.documentId.startsWith('page:');
+  const partition=hasDocumentId ? p.documentId : 'page:'+p.pageNumber;
+  if(!hasDocumentId)
    issues.push({code:'boundary_unverified',pageNumber:p.pageNumber});
   const documentType=boundedText(p.result.document_type) && p.result.document_type.trim() ?
     p.result.document_type : 'unknown';
@@ -58,7 +59,7 @@ export function reconcileDocumentPages(pages, {maxPages=32}={}) {
     status:evidenceGood?'literal_match':'needs_review',
     columns:isValid?[...t.columns]:[],
     rows:isValid?t.rows.map(row=>[...row]):[],
-    rowEvidence:isValid&&Array.isArray(t.rowEvidence)?[...t.rowEvidence]:[]
+    rowEvidence:isValid&&Array.isArray(t.rowEvidence)&&t.rowEvidence.length<=1000&&t.rowEvidence.every(scalar)?[...t.rowEvidence]:[]
    });
    if(!evidenceGood)issues.push({code:'table_needs_review',pageNumber:p.pageNumber,tableIndex});
   }
