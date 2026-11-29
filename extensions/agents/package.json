@@ -19,7 +19,9 @@
     "LICENSE",
     "document-routing.mjs",
     "extraction-specialists.mjs",
-    "document-review.mjs"
+    "document-review.mjs",
+    "multi-page.mjs",
+    "targeted-recheck.mjs"
   ],
   "publishConfig": {
     "access": "public"
