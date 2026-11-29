@@ -45,3 +45,5 @@ export function createDocumentExtractionAdapter({extractPage,reserveModelCall}) 
  const run=createSupervisor({registry,maxSteps:2,timeoutMs:120000});
  return async page=>(await run({input:page,plan:['quality','extract']})).extract;
 }
+
+export {classifyDocument,createRoutedExtractionAdapter} from './document-routing.mjs';
