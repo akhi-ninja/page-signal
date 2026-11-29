@@ -42,7 +42,10 @@ test('independent document IDs and document types are not mixed',()=>{
  const b=page(2,'$150',{documentId:'invoice-b'});
  const c=page(3,'$125');
  c.result.document_type='purchase_order';
- assert.equal(reconcileDocumentPages([a,b,c]).fields.length,3);
+ const summary=reconcileDocumentPages([a,b,c]);
+ assert.equal(summary.fields.length,3);
+ assert.ok(summary.issues.some(i=>i.code==='mixed_document_types'));
+ assert.equal(summary.status,'needs_review');
 });
 
 test('evidence gaps and incomplete fields remain in review',()=>{
