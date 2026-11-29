@@ -16,7 +16,8 @@
     "index.mjs",
     "index.d.ts",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "document-routing.mjs"
   ],
   "publishConfig": {
     "access": "public"

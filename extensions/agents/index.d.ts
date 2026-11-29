@@ -4,3 +4,9 @@ export interface Registry { register(agent: Agent): void; get(name:string): Agen
 export function createAgentRegistry(): Registry;
 export function createSupervisor(options:{registry:Registry;maxSteps?:number;timeoutMs?:number}): (request:{input:unknown;plan:string[];signal?:AbortSignal})=>Promise<Record<string,unknown>>;
 export function createDocumentExtractionAdapter<T>(options:{extractPage:(page:{text:string;image:string},context:{signal:AbortSignal})=>Promise<T>;reserveModelCall:(context:{signal:AbortSignal})=>boolean|Promise<boolean>}):(page:{text:string;image:string})=>Promise<T>;
+
+export type DocumentKind = 'invoice'|'purchase-order'|'bank-statement'|'loss-run'|'acord'|'unknown';
+export interface ClassificationHint {kind:DocumentKind;status:'hint'|'needs_review'}
+export function classifyDocument(text:string):ClassificationHint;
+export type RoutedExtractor<T> = (page:{text:string;image:string},context:{signal:AbortSignal;classification:ClassificationHint})=>Promise<T>;
+export function createRoutedExtractionAdapter<T>(options:{extractPage:RoutedExtractor<T>;specialists?:Partial<Record<Exclude<DocumentKind,'unknown'>,RoutedExtractor<T>>>;reserveModelCall:(context:{signal:AbortSignal})=>boolean|Promise<boolean>;timeoutMs?:number}):(page:{text:string;image:string},context?:{signal?:AbortSignal})=>Promise<T>;
