@@ -504,7 +504,7 @@ Open [React](http://localhost:4173/demo/react.html), [Angular](http://localhost:
 Install the public [PageSignal Sync developer preview](https://www.npmjs.com/package/@pagesignal/sync) with:
 
 ```bash
-npm install @pagesignal/sync@next
+npm install @pagesignal/sync@0.1.2
 ```
 
 ```ts
@@ -546,6 +546,8 @@ db.close();
 The controller resumes queued edits on reconnect. If credentials expire, refresh them and call `controller.retry()`. For manual sync, call `await db.sync(transport)` while connected.
 
 The reference server uses one shared token for local evaluation. Configure application authentication and record-level authorization before exposing a backend to untrusted users. See the [Sync source and HTTP protocol](https://github.com/akhi-ninja/page-signal/tree/development/pagesignal-sync) for configuration and integration details.
+
+PostgreSQL restore recovery is available in v0.1.2. Update both the client SDK and the self-hosted reference server. When a stale checkpoint is detected, the SDK rebuilds its server cache while retaining queued edits. Acknowledged changes made after the backup require separate database recovery. Follow the [PostgreSQL restore guide](https://www.npmjs.com/package/@pagesignal/sync/v/0.1.2#recover-after-a-postgresql-restore).
 
 ## Standalone orchestration preview
 
