@@ -10,6 +10,12 @@ const accounts = process.env.PAGESIGNAL_AUTH_MODE === 'accounts';
 const token = process.env.PAGESIGNAL_API_KEY;
 if (!accounts && (!token || token.length < 24)) throw new Error('Set PAGESIGNAL_API_KEY to a random secret of at least 24 characters, or select PAGESIGNAL_AUTH_MODE=accounts.');
 const assets = {
+  '/social/home.png': ['web/social/home.png','image/png'],
+  '/social/extractor.png': ['web/social/extractor.png','image/png'],
+  '/social/sync.png': ['web/social/sync.png','image/png'],
+  '/social/buildtrial.png': ['web/social/buildtrial.png','image/png'],
+  '/social/package-size.png': ['web/social/package-size.png','image/png'],
+
   '/extractor': ['web/extractor.html','text/html'],
   '/extractor/': ['web/extractor.html','text/html'],
   '/buildtrial': ['web/buildtrial.html','text/html'],
