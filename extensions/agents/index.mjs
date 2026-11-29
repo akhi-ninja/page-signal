@@ -54,3 +54,5 @@ export {createVisualAgents,verifyFieldEvidence,validateDocumentOutput} from './d
 
 export {reconcileDocumentPages} from './multi-page.mjs';
 export {createTargetedRecheckAgent} from './targeted-recheck.mjs';
+
+export {createModelRouter} from './model-router.mjs';
