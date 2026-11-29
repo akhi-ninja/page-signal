@@ -8,3 +8,6 @@ createRoutedExtractionAdapter accepts a general extractor, optional specialist c
 
 ## Field and table specialists
 createExtractionSpecialists accepts an injected invoke provider and reserveModelCall hook. The fields and tables methods use separate extraction instructions and validate returned arrays, preserving field evidence and row evidence. Each method reserves one call. The provider must enforce that budget, return parsed JSON, bound response size, enforce deadlines and honor cancellation. Evidence is preserved, not independently verified. These methods are opt-in building blocks, not automatically composed into the existing page workflow.
+
+## Visual and review agents
+createVisualAgents provides opt-in layout and handwriting methods with separate provider instructions, bounded normalized region boxes, quota reservation and cooperative cancellation. Coordinates and transcription are model proposals, not verified image measurements. verifyFieldEvidence checks literal transcript containment; validateDocumentOutput checks field states, table dimensions and literal evidence. Neither proves semantic correctness or visual accuracy. Empty transcripts require review for non-null values. No automatic merging of handwriting into extracted fields, signature identification, production routing or live accuracy claims.
