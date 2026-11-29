@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.pagesignal.studio/">Open the app</a> ·
+  <a href="https://www.pagesignal.studio/">Explore products</a> ·
   <a href="https://www.pagesignal.studio/docs">Documentation</a> ·
   <a href="https://www.pagesignal.studio/releases">What’s New</a> ·
   <a href="https://www.pagesignal.studio/openapi.json">OpenAPI JSON</a>
@@ -36,7 +36,7 @@ Identify any type of document and turn PDFs and scanned images into document ide
 
 [Guides](https://www.pagesignal.studio/guides) · [PDF to JSON](https://www.pagesignal.studio/guides/pdf-to-json) · [Integrations](https://www.pagesignal.studio/integrations)
 
-[Open the app](https://www.pagesignal.studio/) · [Documentation](https://www.pagesignal.studio/docs) · [What’s New](https://www.pagesignal.studio/releases) · [OpenAPI JSON](https://www.pagesignal.studio/openapi.json) · [Source](https://github.com/akhi-ninja/page-signal)
+[Open the PDF extractor](https://www.pagesignal.studio/extractor) · [Documentation](https://www.pagesignal.studio/docs) · [What’s New](https://www.pagesignal.studio/releases) · [OpenAPI JSON](https://www.pagesignal.studio/openapi.json) · [Source](https://github.com/akhi-ninja/page-signal)
 
 ## Quick start
 
@@ -550,3 +550,37 @@ The reference server uses one shared token for local evaluation. Configure appli
 ## Standalone orchestration preview
 
 The unpublished `@pagesignal/orchestrator` source preview provides server-side LangGraph page workflows with caller-owned extraction and checkpoint adapters. See [installation, migration and security guidance](extensions/orchestrator/README.md). Existing npm consumers do not need to migrate. Hosted production selects its orchestration engine independently of package versions. Do not treat this source preview as an npm release.
+
+## BuildTrial
+
+![BuildTrial benchmark of four Webpack strategies on the React example](web/buildtrial-results.svg)
+
+[BuildTrial](https://www.pagesignal.studio/buildtrial) is an open-source CLI for JavaScript apps and TypeScript libraries using Webpack 5. Compare your current production configuration with three alternatives: replace the loader, replace the minifier, or replace both. Each trial runs locally. See the [BuildTrial release notes](https://www.pagesignal.studio/releases#buildtrial-releases).
+
+### Run the React example
+
+Use Node.js 20 or newer. From a terminal, fetch the prototype, install its dependencies, and run the included React example:
+
+```sh
+git clone https://github.com/akhi-ninja/page-signal.git buildtrial-source
+cd buildtrial-source
+git fetch origin pull/94/head
+git checkout --detach FETCH_HEAD
+cd tools/buildtrial
+npm ci
+cd examples/react-app
+node ../../cli.mjs --config webpack.config.cjs --target es2020 --runs 3 --verify verify.cjs
+```
+
+The four rows report median cold compilation, a second build with no edits, and gzipped initial JavaScript and CSS. The verification script renders the example component and checks the result for each strategy. The chart above shows one Windows run. Measure your own project before changing its configuration.
+
+### Check your own application or SDK
+
+From the BuildTrial source directory, run `npm pack`. In your own Webpack project's root, install the resulting tarball as a development dependency. Replace the tarball path, configuration filename and esbuild target below with values for your project.
+
+```sh
+npm install -D /path/to/buildtrial-0.1.0.tgz esbuild-loader@4
+npx buildtrial --config webpack.prod.cjs --target es2020 --runs 3
+```
+
+Add `--verify scripts/check-build.cjs` to exercise each candidate using its temporary output directory in `process.env.BUILDTRIAL_OUTPUT`. Use `--json` for machine-readable results. BuildTrial flags missing declared entry points and type declarations under the configured output directory. The TypeScript SDK example demonstrates a loader swap that drops the published declarations.
