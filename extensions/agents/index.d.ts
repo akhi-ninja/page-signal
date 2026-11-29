@@ -10,3 +10,7 @@ export interface ClassificationHint {kind:DocumentKind;status:'hint'|'needs_revi
 export function classifyDocument(text:string):ClassificationHint;
 export type RoutedExtractor<T> = (page:{text:string;image:string},context:{signal:AbortSignal;classification:ClassificationHint})=>Promise<T>;
 export function createRoutedExtractionAdapter<T>(options:{extractPage:RoutedExtractor<T>;specialists?:Partial<Record<Exclude<DocumentKind,'unknown'>,RoutedExtractor<T>>>;reserveModelCall:(context:{signal:AbortSignal})=>boolean|Promise<boolean>;timeoutMs?:number}):(page:{text:string;image:string},context?:{signal?:AbortSignal})=>Promise<T>;
+
+export interface ExtractedField {label:string;section:string|null;value:string|null;evidence:string|null;state:'filled'|'blank'|'illegible'|'checked'|'unchecked'}
+export interface ExtractedTable {columns:string[];rows:(string|null)[][];rowEvidence:(string|null)[]}
+export function createExtractionSpecialists(options:{invoke:(request:{kind:'fields'|'tables';instructions:string;page:{text:string;image:string};signal?:AbortSignal})=>Promise<unknown>;reserveModelCall:(request:{kind:'fields'|'tables';signal?:AbortSignal})=>boolean|Promise<boolean>}):{fields(page:{text:string;image:string},context?:{signal?:AbortSignal}):Promise<ExtractedField[]>;tables(page:{text:string;image:string},context?:{signal?:AbortSignal}):Promise<ExtractedTable[]>};
