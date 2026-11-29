@@ -10,6 +10,10 @@ const accounts = process.env.PAGESIGNAL_AUTH_MODE === 'accounts';
 const token = process.env.PAGESIGNAL_API_KEY;
 if (!accounts && (!token || token.length < 24)) throw new Error('Set PAGESIGNAL_API_KEY to a random secret of at least 24 characters, or select PAGESIGNAL_AUTH_MODE=accounts.');
 const assets = {
+  '/package-size': ['web/package-size/index.html','text/html'],
+  '/package-size/': ['web/package-size/index.html','text/html'],
+  '/package-size/explorer.js': ['web/package-size/explorer.js','text/javascript'],
+  '/package-size/explorer.css': ['web/package-size/explorer.css','text/css'],
   '/guides':['web/guides.html','text/html'], '/guides/':['web/guides.html','text/html'], '/guides.html':['web/guides.html','text/html'],
   '/guides/pdf-to-json':['web/guide-pdf-to-json.html','text/html'], '/guides/pdf-to-json/':['web/guide-pdf-to-json.html','text/html'], '/guide-pdf-to-json.html':['web/guide-pdf-to-json.html','text/html'],
   '/sync': ['web/sync.html','text/html'], '/sync/': ['web/sync.html','text/html'],
