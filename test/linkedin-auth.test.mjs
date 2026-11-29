@@ -53,7 +53,7 @@ test('real auth handler starts both OAuth providers with state and the correct c
 });
 
 function accountUI(providers){
- const html=readFileSync('web/index.html','utf8'),script=readFileSync('web/account.js','utf8');
+ const html=readFileSync('web/extractor.html','utf8'),script=readFileSync('web/account.js','utf8');
  const dom=new JSDOM(html,{url:'https://www.pagesignal.studio/',runScripts:'outside-only'});
  const {window}=dom;let calls=[];
  window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
@@ -73,7 +73,7 @@ test('workspace reveals configured LinkedIn, preserves GitHub, prompts before up
   assert.equal(window.document.getElementById('login-github').disabled,true);
   await new Promise(r=>setTimeout(r,0));
   const request=calls.find(c=>c.path==='/api/auth/sign-in/social');assert.equal(JSON.parse(request.options.body).provider,'linkedin');
-  assert.equal(JSON.parse(request.options.body).callbackURL,'/');
+  assert.equal(JSON.parse(request.options.body).callbackURL,'/extractor');
   assert.match(window.document.getElementById('account-message').textContent,/original sign-in provider/);
   assert.equal(window.document.getElementById('login-github').disabled,false);
  }finally{dom.window.close();}
@@ -84,7 +84,7 @@ test('unconfigured LinkedIn remains hidden and unavailable while GitHub works',a
 });
 
 test('account_not_linked explains how to connect providers instead of suggesting an expired link',async()=>{
- const html=readFileSync('web/index.html','utf8'),script=readFileSync('web/account.js','utf8');
+ const html=readFileSync('web/extractor.html','utf8'),script=readFileSync('web/account.js','utf8');
  const dom=new JSDOM(html,{url:'https://www.pagesignal.studio/?signin=failed&error=account_not_linked',runScripts:'outside-only'}),{window}=dom;
  window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};window.HTMLDialogElement.prototype.close=function(){this.open=false;};
  window.fetch=async()=>({ok:true,json:async()=>({authRequired:true,authConfigured:true,user:null,providers:{github:true,linkedin:true}})});
@@ -166,7 +166,7 @@ for(const scenario of [
 });
 
 test('stale failure URL cannot keep the dialog open when a valid session exists',async()=>{
- const dom=new JSDOM(readFileSync('web/index.html','utf8'),{url:'https://www.pagesignal.studio/?signin=failed&error=account_not_linked',runScripts:'outside-only'}),{window}=dom;
+ const dom=new JSDOM(readFileSync('web/extractor.html','utf8'),{url:'https://www.pagesignal.studio/?signin=failed&error=account_not_linked',runScripts:'outside-only'}),{window}=dom;
  window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};window.HTMLDialogElement.prototype.close=function(){this.open=false;};
  window.fetch=async()=>({ok:true,json:async()=>({authRequired:true,authConfigured:true,user:{email:'owner@example.com'},providers:{github:true,linkedin:true}})});
  try{window.eval(readFileSync('web/account.js','utf8'));await window.PageSignalAccount.ready;await Promise.resolve();assert.equal(window.document.getElementById('account-dialog').open,false);assert.equal(window.document.getElementById('account-sign-in').hidden,true);assert.match(window.document.getElementById('account-button').textContent,/Account/);}finally{window.close();}

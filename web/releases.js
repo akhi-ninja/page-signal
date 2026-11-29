@@ -19,8 +19,9 @@ if (productNav) {
   }
 
   function selectFromHash() {
-    const hash = location.hash;
-    selectProduct(hash === '#sync-releases' || hash.startsWith('#sync-v') ? 1 : 0);
+    const target = document.getElementById(location.hash.slice(1));
+    const index = panels.findIndex(panel => target && panel.contains(target));
+    selectProduct(Math.max(0, index));
   }
 
   function activateProduct(index) {

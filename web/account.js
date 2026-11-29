@@ -48,7 +48,7 @@
     if (window.pageSignalHasDocuments?.() && !confirm('Social sign-in reloads this tab. Export your results first; you will need to upload the original documents again. Continue?')) return;
     const target=event.currentTarget;signingIn=true;render();target.disabled=true;message.textContent='Opening secure sign-in…';
     try {
-      const data = await post('sign-in/social', { provider, callbackURL: '/', errorCallbackURL: '/?signin=failed' });
+      const data = await post('sign-in/social', { provider, callbackURL: '/extractor', errorCallbackURL: '/extractor?signin=failed' });
       const url=new URL(data.url);
       if (url.protocol!=='https:') throw new Error('Invalid sign-in destination');
       location.assign(url.href);
@@ -59,7 +59,7 @@
     if (window.pageSignalHasDocuments?.() && !confirm('Connecting LinkedIn reloads this tab. Export your results first; choose your files again afterwards. Continue?')) return;
     signingIn=true;render();message.textContent='Opening LinkedIn to connect this account…';
     try {
-      const data=await post('link-social',{provider:'linkedin',callbackURL:'/',errorCallbackURL:'/?signin=failed'});
+      const data=await post('link-social',{provider:'linkedin',callbackURL:'/extractor',errorCallbackURL:'/extractor?signin=failed'});
       const url=new URL(data.url);if(url.protocol!=='https:' || url.hostname!=='www.linkedin.com')throw new Error('Invalid LinkedIn destination');
       location.assign(url.href);
     } catch { signingIn=false;render();message.textContent='LinkedIn could not be connected. Sign out and sign in with your original provider again, then retry. Your LinkedIn email must match this account and be verified.'; }
@@ -68,7 +68,7 @@
     event.preventDefault();const submit=document.getElementById('email-submit');submit.disabled=true;
     message.textContent='Sending sign-in link…';
     try {
-      await post('sign-in/magic-link', { email: document.getElementById('email-address').value.trim(), callbackURL: '/', errorCallbackURL: '/?signin=failed' });
+      await post('sign-in/magic-link', { email: document.getElementById('email-address').value.trim(), callbackURL: '/extractor', errorCallbackURL: '/extractor?signin=failed' });
       message.textContent='If this address can sign in, a one-time link will arrive shortly. Check your inbox and spam folder. It expires in 10 minutes. Return to this tab after signing in.';
     } catch (error) { message.textContent=error.message; }
     finally { render(); }

@@ -1,0 +1,4 @@
+# PageSignal Agents
+MIT-licensed, experimental server-side agent infrastructure. Register trusted application-owned functions and execute an explicit bounded plan. No model-generated tool execution. The document adapter checks rendered input and reserves one model call before invoking an injected extraction provider. Pass the adapter as extractPage to the existing PageSignal Orchestrator createPageWorkflow; its existing validation and review nodes remain unchanged. If rechecks are enabled, coordinate both quota hooks with the same application budget. No production integration or npm publication yet.
+
+Timeouts stop waiting, not arbitrary JavaScript execution: providers must honor AbortSignal. Caller owns authorization, data retention, provider security and quotas. Do not execute untrusted plugins. Classification, layout, handwriting, table specialists, dynamic routing, evidence specialists and benchmarks are future work. No accuracy improvement is claimed.

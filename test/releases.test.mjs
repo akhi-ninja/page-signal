@@ -7,7 +7,8 @@ const markdown=readFileSync('CHANGELOG.md','utf8'),metadata=JSON.parse(readFileS
 test('release history includes real published versions and distinguishes npm-only history',()=>{
  const html=renderReleases(markdown,metadata),dom=new JSDOM(html);const document=dom.window.document;
  assert.deepEqual(parseChangelog(markdown).map(r=>r.version),['2.0.0','1.1.1','0.1.0']);
- assert.equal(document.querySelectorAll('.history > article.release').length,3);
+ assert.equal(document.querySelectorAll('.history > article.release').length,3 + metadata.orchestrator.length);
+ assert.ok(document.getElementById('orchestrator-v0.1.1'));
  const sync=document.getElementById('sync-v0.1.0');
  assert.equal(sync.closest('.product-releases').id,'sync-releases');
  assert.ok(sync.querySelector('a[href="https://www.npmjs.com/package/@pagesignal/sync/v/0.1.0"]'));
@@ -39,9 +40,16 @@ test('release filters, migration links, keyboard tabs and copy work together',as
  window.history.replaceState(null,'','#sync-v0.1.0');
  window.dispatchEvent(new window.HashChangeEvent('hashchange'));
  assert.equal(syncTab.getAttribute('aria-selected'),'true');
+ syncTab.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+ const buildTab=window.document.getElementById('product-tab-buildtrial');
+ assert.equal(window.document.activeElement,buildTab);
+ window.history.replaceState(null,'','#buildtrial-v0.1.0');
+ window.dispatchEvent(new window.HashChangeEvent('hashchange'));
+ assert.equal(buildTab.getAttribute('aria-selected'),'true');
+ assert.equal(window.document.getElementById('buildtrial-releases').hidden,false);
  mainTab.click();
  assert.equal(syncPanel.hidden,true);
- window.document.querySelector('a[href="#v0.1.0"]').click();assert.equal([...window.document.querySelectorAll('.history > .release')].filter(x=>!x.hidden).length,3);
+ window.document.querySelector('a[href="#v0.1.0"]').click();assert.equal([...window.document.querySelectorAll('.history > .release')].filter(x=>!x.hidden).length,3 + metadata.orchestrator.length);
  const tab=window.document.getElementById('tab-react');tab.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
  assert.equal(window.document.activeElement.id,'tab-angular');assert.equal(window.document.getElementById('install-angular').hidden,false);assert.equal(window.document.getElementById('install-react').hidden,true);
  window.document.querySelector('[data-copy=install-angular]').click();await new Promise(resolve=>setImmediate(resolve));assert.equal(copied,'npm install @pagesignal/angular@2.0.0');

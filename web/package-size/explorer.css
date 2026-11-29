@@ -1,0 +1,33 @@
+:root {font:16px/1.5 system-ui,sans-serif;color:#152b38;background:#f5f8f8;color-scheme:light}
+* {box-sizing:border-box}
+body {margin:0}
+header {background:white;border-bottom:1px solid #d7e2e2}
+.bar, main {width:min(960px,calc(100% - 40px));margin:auto}
+.bar, nav, .brand, .examples {display:flex;align-items:center;gap:20px}
+.bar {height:68px;justify-content:space-between}
+.brand {gap:10px;color:#102731;font-weight:750;font-size:20px;text-decoration:none}
+a {color:#00675c;text-underline-offset:3px}
+main {padding:clamp(32px,6vw,76px) 0}
+h1,h2,h3,p {margin:0}
+h1 {font-size:clamp(2.4rem,6vw,4.4rem);line-height:1.05;letter-spacing:-.055em}
+.intro {font-size:1.15rem;color:#45606a;margin:16px 0 30px}
+label,h3 {font-size:.875rem;font-weight:650}
+.search {display:flex;gap:8px;margin:6px 0 12px}
+input,button {font:inherit;border-radius:8px;padding:12px 16px}
+input {flex:1;min-width:0;background:white;border:1px solid #97abaa}
+button {border:0;background:#00695c;color:white;font-weight:650;cursor:pointer}
+.examples {gap:12px;flex-wrap:wrap;font-size:.9rem}
+#status {margin:24px 0;color:#465e64}
+#report {border-top:1px solid #c9d6d7;padding-top:22px;overflow-wrap:anywhere}
+h2 {font-size:1.7rem}
+.metrics {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0 8px}
+article,details {padding:18px;background:white;border:1px solid #d3e0e1;border-radius:10px}
+article strong {display:block;font-size:1.7rem;font-variant-numeric:tabular-nums}
+#coverage {font-size:.9rem;color:#455d64;margin:10px 0 22px}
+details {margin:12px 0}
+summary {cursor:pointer;font-weight:700}
+details div {max-height:420px;overflow:auto;margin-top:10px}
+table {border-collapse:collapse;width:100%;font-size:.9rem}
+th,td {padding:8px;text-align:left;border-bottom:1px solid #e1e9ea}
+td:last-child,th:last-child {text-align:right;white-space:nowrap}
+@media(max-width:600px){.metrics {grid-template-columns:1fr}.search {flex-direction:column}article {display:flex;align-items:center;justify-content:space-between}.bar,main {width:calc(100% - 28px)}}

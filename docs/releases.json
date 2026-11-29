@@ -1,45 +1,16 @@
 {
-  "2.0.0": {
-    "date": "2026-11-19",
-    "title": "Native components. A shared foundation.",
-    "summary": "Bring document workflows directly into Angular, Vue and React applications, with a shared browser-safe workspace controller.",
-    "kind": "major",
-    "breaking": true,
-    "packages": [
-      "core",
-      "sdk",
-      "react",
-      "angular",
-      "vue"
-    ],
-    "github": true
-  },
-  "1.1.1": {
-    "date": "2026-11-19",
-    "title": "From extraction to answers.",
-    "summary": "Find specific fields, ask document questions and review structured results alongside the source. Includes the expanded hosted workspace.",
-    "kind": "improvement",
-    "breaking": false,
-    "packages": [
-      "core",
-      "sdk",
-      "react"
-    ],
-    "github": true
-  },
-  "0.1.0": {
-    "date": "2026-11-17",
-    "title": "The first building blocks.",
-    "summary": "The initial public npm release introduced the core extraction library, service SDK and React workspace embed.",
-    "kind": "initial",
-    "breaking": false,
-    "packages": [
-      "core",
-      "sdk",
-      "react"
-    ],
-    "github": false
-  },
+  "buildtrial": [{
+    "version": "0.2.0",
+    "title": "Build deployable assets in dist/",
+    "summary": "Select the smallest passing production build by gzipped JavaScript and CSS size, including lazy chunks. Keep all emitted assets and preserve the previous dist directory if every candidate fails."
+  }, {
+    "version": "0.1.0",
+    "title": "Compare four production build strategies",
+    "summary": "Measure cold and warm compilation and compressed entry size. Run a project verifier and flag missing SDK artifacts before adopting a loader or minifier change."
+  }],
+  "2.0.0": {"date":"2026-11-19","title":"Native components. A shared foundation.","summary":"Bring document workflows directly into Angular, Vue and React applications, with a shared browser-safe workspace controller.","kind":"major","breaking":true,"packages":["core","sdk","react","angular","vue"],"github":true},
+  "1.1.1": {"date":"2026-11-19","title":"From extraction to answers.","summary":"Find specific fields, ask document questions and review structured results alongside the source. Includes the expanded hosted workspace.","kind":"improvement","breaking":false,"packages":["core","sdk","react"],"github":true},
+  "0.1.0": {"date":"2026-11-17","title":"The first building blocks.","summary":"The initial public npm release introduced the core extraction library, service SDK and React workspace embed.","kind":"initial","breaking":false,"packages":["core","sdk","react"],"github":false},
   "sync": [
     {
       "version": "0.1.2",

@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.pagesignal.studio/">Open the app</a> ·
+  <a href="https://www.pagesignal.studio/">Explore products</a> ·
   <a href="https://www.pagesignal.studio/docs">Documentation</a> ·
   <a href="https://www.pagesignal.studio/releases">What’s New</a> ·
   <a href="https://www.pagesignal.studio/openapi.json">OpenAPI JSON</a>
@@ -34,7 +34,9 @@ Version 2.0.0 provides native Angular, Vue and React workspaces. React users upg
 
 Identify any type of document and turn PDFs and scanned images into document identities, editable fields, tables, and structured JSON. Use the web workspace, run your own API, or integrate the MIT-licensed packages.
 
-[Open the app](https://www.pagesignal.studio/) · [Documentation](https://www.pagesignal.studio/docs) · [What’s New](https://www.pagesignal.studio/releases) · [OpenAPI JSON](https://www.pagesignal.studio/openapi.json) · [Source](https://github.com/akhi-ninja/page-signal)
+[Guides](https://www.pagesignal.studio/guides) · [PDF to JSON](https://www.pagesignal.studio/guides/pdf-to-json) · [Integrations](https://www.pagesignal.studio/integrations)
+
+[Open the PDF extractor](https://www.pagesignal.studio/extractor) · [Documentation](https://www.pagesignal.studio/docs) · [What’s New](https://www.pagesignal.studio/releases) · [OpenAPI JSON](https://www.pagesignal.studio/openapi.json) · [Source](https://github.com/akhi-ninja/page-signal)
 
 ## Quick start
 
@@ -438,6 +440,7 @@ The view lists registered accounts, optional registrations and hosted AI attempt
 The account-mode Node runner and Vercel expose GET /api/community for your own registration and admin availability, PUT for saving explicit consent, and DELETE for withdrawal. GET /api/community?view=admin&page=1 requires allowlisted admin access. Mutations require the canonical Origin, a verified account session, and an 8 KiB body limit. Rapid duplicate saves are throttled. The small pagesignal_community table is created idempotently on first authorized use; the existing auth and usage migrations must already be complete, and the database role must permit table creation. Shared service-key mode does not expose this account feature.
 
 ## Development and license
+See the [contributor guide](https://github.com/akhi-ninja/page-signal/blob/development/CONTRIBUTING.md) for setup, pull requests, and bug reports.
 
 ```sh
 npm test
@@ -585,3 +588,53 @@ The controller resumes queued edits on reconnect. If credentials expire, refresh
 The reference server uses one shared token for local evaluation. Configure application authentication and record-level authorization before exposing a backend to untrusted users. See the [Sync source and HTTP protocol](https://github.com/akhi-ninja/page-signal/tree/development/pagesignal-sync) for configuration and integration details.
 
 PostgreSQL restore recovery is available in v0.1.2. Update both the client SDK and the self-hosted reference server. When a stale checkpoint is detected, the SDK rebuilds its server cache while retaining queued edits. Acknowledged changes made after the backup require separate database recovery. Follow the [PostgreSQL restore guide](https://www.npmjs.com/package/@pagesignal/sync/v/0.1.2#recover-after-a-postgresql-restore).
+
+## Standalone orchestration preview
+
+The unpublished `@pagesignal/orchestrator` source preview provides server-side LangGraph page workflows with caller-owned extraction and checkpoint adapters. See [installation, migration and security guidance](extensions/orchestrator/README.md). Existing npm consumers do not need to migrate. Hosted production selects its orchestration engine independently of package versions. Do not treat this source preview as an npm release.
+
+## BuildTrial
+
+![BuildTrial by PageSignal — compare Webpack builds, measure bundle size and verify outputs](web/social/buildtrial.png)
+
+[BuildTrial](https://www.pagesignal.studio/buildtrial) is an open-source Webpack 5 CLI for JavaScript apps and TypeScript libraries. It can produce a deployable build or report how different loaders and minifiers affect your existing build.
+
+### Build for production with v0.2.0
+
+Use Node.js 20 or newer. Run these commands in the directory containing your project's Webpack configuration. Replace the filename and output target with the ones your app supports.
+
+```sh
+npm install -D buildtrial@0.2.0 esbuild-loader@4
+npx buildtrial build --config webpack.config.cjs --target es2020
+```
+
+BuildTrial tries your current configuration, an esbuild loader swap, a minifier swap and both changes together. It chooses the passing candidate with the smallest combined gzipped JavaScript and CSS, including lazy chunks. A tie favors the baseline when eligible. The winner’s complete Webpack output replaces `dist/`, including HTML, images, fonts and declarations your config emits. If every candidate fails, BuildTrial preserves the existing directory.
+
+Add `--verify scripts/check-build.cjs` to test each candidate before selection. The script receives the candidate directory in `process.env.BUILDTRIAL_OUTPUT`; a nonzero exit rejects that build. Use `--strategy loader` to build a single strategy, or `--json` to read the selection in CI. If your deployment also needs a server or files outside Webpack, include your project's usual packaging step.
+
+### Run the React example
+
+Use Node.js 20 or newer. From a terminal, fetch the example source, install its dependencies, and run the included React example:
+
+```sh
+git clone --branch development https://github.com/akhi-ninja/page-signal.git buildtrial-source
+cd buildtrial-source/tools/buildtrial
+npm ci
+cd examples/react-app
+node ../../cli.mjs --config webpack.config.cjs --target es2020 --runs 3 --verify verify.cjs
+```
+
+The four rows report median cold compilation, a second build with no edits, and gzipped initial JavaScript and CSS. The verification script renders the example component and checks the result for each strategy. The chart below shows one Windows run. Measure your own project before changing its configuration.
+
+![BuildTrial benchmark of four Webpack strategies on the React example](web/buildtrial-results.svg)
+
+### Compare strategies without replacing dist
+
+Install [BuildTrial from npm](https://www.npmjs.com/package/buildtrial) in your Webpack project. Replace the configuration filename and esbuild target with values for your project.
+
+```sh
+npm install -D buildtrial esbuild-loader@4
+npx buildtrial --config webpack.prod.cjs --target es2020 --runs 3
+```
+
+Add `--verify scripts/check-build.cjs` to exercise each candidate using its temporary output directory in `process.env.BUILDTRIAL_OUTPUT`. Use `--json` for machine-readable results. BuildTrial flags missing declared entry points and type declarations under the configured output directory. The TypeScript SDK example demonstrates a loader swap that drops the published declarations.
