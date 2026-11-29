@@ -1,10 +1,20 @@
 # BuildTrial
 
-Compare Webpack build strategies on your own JavaScript app or TypeScript library. BuildTrial runs the current build, an esbuild loader swap, an esbuild minifier swap, and both together. Each strategy gets its own timing, size measurement and verification result. All analysis runs locally.
+![BuildTrial by PageSignal — compare Webpack builds, measure bundle size and verify outputs](https://raw.githubusercontent.com/akhi-ninja/page-signal/b5ef9621cc11b59df9597391b456f49cee044e67/web/social/buildtrial.png)
+
+BuildTrial is an open-source Webpack 5 CLI for JavaScript apps and TypeScript libraries. Benchmark your existing configuration against esbuild loader and minifier alternatives, or build the smallest passing candidate into `dist/`.
+
+## Install
+
+From your Webpack project, with Node.js 20 or later:
+
+```sh
+npm install -D buildtrial@0.2.0 esbuild-loader@4
+```
 
 ## Produce a deployable build
 
-From a Webpack 5 project, run (you may omit --config when there is one standard Webpack configuration):
+Choose a target that matches your supported browsers or Node version. You may omit `--config` when the project has exactly one standard Webpack configuration file.
 
 ```sh
 npx buildtrial build --config webpack.config.cjs --target es2020

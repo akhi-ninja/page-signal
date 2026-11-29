@@ -15,7 +15,7 @@ for(let i=0;i<lines.length;) {
   const line=lines[i];
   if(line.startsWith('# ')){i++; continue;}
   if(line.startsWith('### ')){body+='<h3>'+escape(line.slice(4))+'</h3>';i++;continue;}
-  const image=line.match(/^!\[([^\]]*)\]\(web\/([\w-]+\.(?:png|svg|webp))\)$/);
+  const image=line.match(/^!\[([^\]]*)\]\(web\/((?:social\/)?[\w-]+\.(?:png|svg|webp))\)$/);
   if(image){
     body+='<img src="/'+escape(image[2])+'" alt="'+escape(image[1])+'" style="max-width:100%;height:auto">';
     i++;continue;
