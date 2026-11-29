@@ -553,28 +553,40 @@ The unpublished `@pagesignal/orchestrator` source preview provides server-side L
 
 ## BuildTrial
 
-![BuildTrial benchmark of four Webpack strategies on the React example](web/buildtrial-results.svg)
+![BuildTrial by PageSignal — compare Webpack builds, measure bundle size and verify outputs](web/social/buildtrial.png)
 
-[BuildTrial](https://www.pagesignal.studio/buildtrial) is an open-source CLI for JavaScript apps and TypeScript libraries using Webpack 5. Compare your current production configuration with three alternatives: replace the loader, replace the minifier, or replace both. Each trial runs locally. See the [BuildTrial release notes](https://www.pagesignal.studio/releases#buildtrial-releases).
+[BuildTrial](https://www.pagesignal.studio/buildtrial) is an open-source Webpack 5 CLI for JavaScript apps and TypeScript libraries. It can produce a deployable build or report how different loaders and minifiers affect your existing build.
+
+### Build for production with v0.2.0
+
+Use Node.js 20 or newer. Run these commands in the directory containing your project's Webpack configuration. Replace the filename and output target with the ones your app supports.
+
+```sh
+npm install -D buildtrial@0.2.0 esbuild-loader@4
+npx buildtrial build --config webpack.config.cjs --target es2020
+```
+
+BuildTrial tries your current configuration, an esbuild loader swap, a minifier swap and both changes together. It chooses the passing candidate with the smallest combined gzipped JavaScript and CSS, including lazy chunks. A tie favors the baseline when eligible. The winner’s complete Webpack output replaces `dist/`, including HTML, images, fonts and declarations your config emits. If every candidate fails, BuildTrial preserves the existing directory.
+
+Add `--verify scripts/check-build.cjs` to test each candidate before selection. The script receives the candidate directory in `process.env.BUILDTRIAL_OUTPUT`; a nonzero exit rejects that build. Use `--strategy loader` to build a single strategy, or `--json` to read the selection in CI. If your deployment also needs a server or files outside Webpack, include your project's usual packaging step.
 
 ### Run the React example
 
 Use Node.js 20 or newer. From a terminal, fetch the example source, install its dependencies, and run the included React example:
 
 ```sh
-git clone https://github.com/akhi-ninja/page-signal.git buildtrial-source
-cd buildtrial-source
-git fetch origin pull/94/head
-git checkout --detach FETCH_HEAD
-cd tools/buildtrial
+git clone --branch development https://github.com/akhi-ninja/page-signal.git buildtrial-source
+cd buildtrial-source/tools/buildtrial
 npm ci
 cd examples/react-app
 node ../../cli.mjs --config webpack.config.cjs --target es2020 --runs 3 --verify verify.cjs
 ```
 
-The four rows report median cold compilation, a second build with no edits, and gzipped initial JavaScript and CSS. The verification script renders the example component and checks the result for each strategy. The chart above shows one Windows run. Measure your own project before changing its configuration.
+The four rows report median cold compilation, a second build with no edits, and gzipped initial JavaScript and CSS. The verification script renders the example component and checks the result for each strategy. The chart below shows one Windows run. Measure your own project before changing its configuration.
 
-### Check your own application or SDK
+![BuildTrial benchmark of four Webpack strategies on the React example](web/buildtrial-results.svg)
+
+### Compare strategies without replacing dist
 
 Install [BuildTrial from npm](https://www.npmjs.com/package/buildtrial) in your Webpack project. Replace the configuration filename and esbuild target with values for your project.
 
