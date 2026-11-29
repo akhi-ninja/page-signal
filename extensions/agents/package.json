@@ -17,7 +17,8 @@
     "index.d.ts",
     "README.md",
     "LICENSE",
-    "document-routing.mjs"
+    "document-routing.mjs",
+    "extraction-specialists.mjs"
   ],
   "publishConfig": {
     "access": "public"

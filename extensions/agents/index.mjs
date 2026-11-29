@@ -47,3 +47,5 @@ export function createDocumentExtractionAdapter({extractPage,reserveModelCall}) 
 }
 
 export {classifyDocument,createRoutedExtractionAdapter} from './document-routing.mjs';
+
+export {createExtractionSpecialists} from './extraction-specialists.mjs';

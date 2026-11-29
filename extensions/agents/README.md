@@ -5,3 +5,6 @@ Timeouts stop waiting, not arbitrary JavaScript execution: providers must honor 
 
 ## Experimental routing
 createRoutedExtractionAdapter accepts a general extractor, optional specialist callbacks keyed by invoice, purchase-order, bank-statement, loss-run or acord, and a shared reserveModelCall hook. Heading hints are deterministic, untrusted and not final classification. Unknown, ambiguous or image-only pages use the general extractor. Each invocation reserves one call; callbacks must enforce that limit and honor cancellation. Pass the adapter to createPageWorkflow with maxCalls:1 initially. No built-in specialist model or production routing is enabled.
+
+## Field and table specialists
+createExtractionSpecialists accepts an injected invoke provider and reserveModelCall hook. The fields and tables methods use separate extraction instructions and validate returned arrays, preserving field evidence and row evidence. Each method reserves one call. The provider must enforce that budget, return parsed JSON, bound response size, enforce deadlines and honor cancellation. Evidence is preserved, not independently verified. These methods are opt-in building blocks, not automatically composed into the existing page workflow.
