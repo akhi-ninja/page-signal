@@ -21,3 +21,36 @@ $('run').addEventListener('click',async()=>{
  }catch(error){$('status').textContent=error.message;}finally{$('run').disabled=false;}
 });
 $('download').addEventListener('click',()=>{if(!latest)return;const url=URL.createObjectURL(new Blob([JSON.stringify(latest,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='pagesignal-agent-demo.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+
+let liveReport=[];
+$('live-run').addEventListener('click',async()=>{
+ const file=$('live-file').files[0],engines=[...document.querySelectorAll('input[name="engine"]:checked')].map(e=>e.value);
+ if(!file||!['image/jpeg','image/png'].includes(file.type)||file.size>10000000||!engines.length||!$('live-consent').checked){$('live-status').textContent='Choose a JPEG or PNG under 10 MB, engines, and confirm consent.';return;}
+ $('live-run').disabled=true;$('live-download').hidden=true;$('live-results').replaceChildren();liveReport=[];
+ try{
+  const status=await fetch('/api/ai/status',{cache:'no-store'});const account=await status.json();
+  if(!status.ok||!account.user)throw new Error('Sign in through the document extractor first.');
+  const bitmap=await createImageBitmap(file);const scale=Math.min(1,2000/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+  const image=canvas.toDataURL('image/jpeg',.85),text=$('live-text').value;
+  if(image.length>3800000)throw new Error('Rendered image exceeds the request limit.');
+  for(const engine of engines){
+   $('live-status').textContent='Running '+engine+'…';
+   const start=performance.now();const card=document.createElement('section');card.className='panel';$('live-results').append(card);
+   const heading=document.createElement('h2');heading.textContent=engine;card.append(heading);
+   try{
+    const response=await fetch('/api/ai/extract',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({operation:'agent_studio',engine,image,text}),signal:AbortSignal.timeout(120000)});
+    const result=await response.json();
+    if(!response.ok)throw Object.assign(new Error(result.error||'Request failed'),{status:response.status});
+    const metric=name=>{const value=response.headers.get('X-PageSignal-'+name);return value===null?null:Number(value);};
+    const record={engine,latencyMs:Math.round(performance.now()-start),modelCalls:result.usage?.requests??metric('Model-Calls')??(engine==='pipeline'?1:null),estimatedCostUsd:result.usage?.estimatedCostUsd??metric('Estimated-Cost-Usd'),tokenUsage:result.usage?.tokenUsage??{inputTokens:metric('Input-Tokens'),outputTokens:metric('Output-Tokens')},result};
+    liveReport.push(record);row(card,'Latency: '+record.latencyMs+' ms | Calls: '+(record.modelCalls??'Unknown')+' | Estimated cost: '+(record.estimatedCostUsd??'Unknown'));
+    for(const field of result.fields??[])row(card,field.label+': '+(field.value??'Unreadable')+' | Evidence: '+(field.evidence??'None'));
+    const pre=document.createElement('pre');pre.textContent=JSON.stringify(record,null,2);card.append(pre);
+   }catch(error){row(card,error.message);liveReport.push({engine,error:error.message});if([401,403,429,503].includes(error.status)||error.name==='TimeoutError')break;}
+  }
+  $('live-status').textContent='Execution finished. Review differences against the original document.';$('live-download').hidden=!liveReport.length;
+ }catch(error){$('live-status').textContent=error.message;}finally{$('live-run').disabled=false;}
+});
+$('live-download').addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(liveReport,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='pagesignal-live-comparison.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
