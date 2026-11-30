@@ -81,3 +81,5 @@ export function createPageWorkflow({page,extractPage,checkpointer,requireApprova
 }
 
 export {createAgentWorkflow} from './agent-workflow.mjs';
+
+export {createDocumentAgentWorkflow} from './document-agent-workflow.mjs';
