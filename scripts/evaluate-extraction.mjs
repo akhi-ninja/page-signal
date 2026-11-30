@@ -19,7 +19,7 @@ for(let i=0;i<args.length;i++){
  i++;
 }
 const engine=option('--engine')||'pipeline';
-if(!['pipeline','langgraph'].includes(engine))throw new Error('Engine must be pipeline or langgraph.');
+if(!['pipeline','langgraph','agents'].includes(engine))throw new Error('Engine must be pipeline, langgraph or agents.');
 const live=args.includes('--live');
 if(live&&option('--predictions')) throw new Error('Choose either live execution or offline predictions, not both.');
 if (args.includes('--help')) {
@@ -35,6 +35,7 @@ const fixtureInputsSha256=inputHash.digest('hex');
 const predictions={}; const executions=[];let meter;const renderedHash=createHash('sha256');
 const model=process.env.OPENAI_DOCUMENT_MODEL || 'gpt-4.1-mini';
 if (live) {
+ if(engine==='agents'&&option('--max-cost-usd')===undefined)throw new Error('Agent runs require an explicit --max-cost-usd guard.');
  const maxPages=Number(option('--max-pages'));
  if (!Number.isInteger(maxPages)||maxPages<1||maxPages>manifest.fixtures.length) throw new Error('Live runs require --max-pages between 1 and fixture count.');
  if (!process.env.OPENAI_API_KEY) throw new Error('Set OPENAI_API_KEY server-side before a live run.');
@@ -46,7 +47,18 @@ if (live) {
   try {
    const prepared=await fixtureInput(fixture,resolve(root,'benchmark/fixtures'));const page={image:prepared.image,text:prepared.text};renderedHash.update(fixture.id).update(page.image).update(page.text);
    const call=page=>extractPage(page,{apiKey:process.env.OPENAI_API_KEY,model});
-   if(engine==='langgraph'){
+   if(engine==='agents'){
+    const {createBenchmarkAgentProvider}=await import('../benchmark/agent-provider.mjs');
+    const {createModelRouter,createExtractionSpecialists,classifyDocument,validateDocumentOutput}=await import('../extensions/agents/index.mjs');
+    const {createAgentWorkflow}=await import('../extensions/orchestrator/index.mjs');
+    const invoke=createBenchmarkAgentProvider({apiKey:process.env.OPENAI_API_KEY,model});
+    const router=createModelRouter({models:[{id:model,kinds:['fields','tables'],estimatedMicros:441431,invoke}],routes:{fields:[model],tables:[model]},maxCalls:2,maxEstimatedMicros:882862,reserve:()=>!meter.calls.some(c=>[401,403,429].includes(c.httpStatus))});
+    const agents=createExtractionSpecialists({invoke:router.invoke,reserveModelCall:()=>true});
+    const hint=classifyDocument(page.text);
+    const state=await createAgentWorkflow({page,classify:classifyDocument,validate:validateDocumentOutput,extractFields:agents.fields,extractTables:agents.tables,enableTables:['invoice','purchase-order','bank-statement','loss-run'].includes(hint.kind)||/\\b(?:quantity|subtotal|balance|amount)\\b/i.test(page.text)}).start({recursionLimit:16});
+    if(state.issues.includes('fields_failed'))throw new Error('Field specialist failed');
+    predictions[fixture.id]={document_type:({'purchase-order':'purchase_order','loss-run':'loss_run',acord:'acord_form'})[hint.kind]??hint.kind,form_number:null,fields:state.fields,tables:state.tables};
+   }else if(engine==='langgraph'){
     const {createPageWorkflow}=await import('../lib/document-workflow.mjs');
     const state=await createPageWorkflow({page,extractPage:call,maxCalls:1}).start({recursionLimit:16});
     predictions[fixture.id]=state.result;
@@ -63,11 +75,13 @@ if (live) {
 }
 let sourceRevision=process.env.BENCHMARK_REVISION||process.env.VERCEL_GIT_COMMIT_SHA||null;
 if (!sourceRevision) { try { sourceRevision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(); } catch {} }
-const promptSchemaSha256=createHash('sha256').update(await readFile(resolve(root,'packages/core/extraction.mjs'))).digest('hex');
+const promptSources=engine==='agents'?['benchmark/agent-provider.mjs','extensions/agents/extraction-specialists.mjs','extensions/agents/document-routing.mjs','extensions/orchestrator/agent-workflow.mjs']:['packages/core/extraction.mjs'];
+const promptHash=createHash('sha256');for(const path of promptSources)promptHash.update(await readFile(resolve(root,path)));
+const promptSchemaSha256=promptHash.digest('hex');
 const selected=live?{...manifest,fixtures:manifest.fixtures.slice(0,Number(option('--max-pages')))}:manifest;
 const latency=executions.filter(r=>r.status==='completed').map(r=>r.latencyMs).sort((a,b)=>a-b);
 const percentile=p=>latency.length?latency[Math.max(0,Math.ceil(latency.length*p)-1)]:null;
-const report={...scoreSuite(selected,predictions), run:{kind:live?'live-model':'offline-predictions',engine:live?engine:null,model:live?model:null,manifestVersion:manifest.version,manifestSha256,fixtureInputsSha256,renderedInputsSha256:live?renderedHash.digest('hex'):null,reviewEffort:{kind:'automated_review_field_proxy',fields:live?executions.reduce((n,e)=>n+(e.reviewFieldCount||0),0):null,humanMinutes:null},createdAt:new Date().toISOString(),promptAndSchemaSource:'packages/core/extraction.mjs',sourceRevision,promptSchemaSha256,providerMetrics:meter?.summary()??null,tokenUsage:meter?.summary().tokenUsage??null,costUsd:meter?.summary().estimatedCostUsd??null,costNote:meter?.summary().costNote??'Offline predictions: usage and cost are not measured.',executionEnvironment:process.env.VERCEL?'vercel-build':'local',p50LatencyMs:percentile(.5),p95LatencyMs:percentile(.95),executions}};
+const report={...scoreSuite(selected,predictions), run:{kind:live?'live-model':'offline-predictions',engine:live?engine:null,model:live?model:null,manifestVersion:manifest.version,manifestSha256,fixtureInputsSha256,renderedInputsSha256:live?renderedHash.digest('hex'):null,reviewEffort:{kind:'automated_review_field_proxy',fields:live?executions.reduce((n,e)=>n+(e.reviewFieldCount||0),0):null,humanMinutes:null},createdAt:new Date().toISOString(),promptAndSchemaSource:promptSources.join(', '),sourceRevision,promptSchemaSha256,providerMetrics:meter?.summary()??null,tokenUsage:meter?.summary().tokenUsage??null,costUsd:meter?.summary().estimatedCostUsd??null,costNote:meter?.summary().costNote??'Offline predictions: usage and cost are not measured.',executionEnvironment:process.env.VERCEL?'vercel-build':'local',p50LatencyMs:percentile(.5),p95LatencyMs:percentile(.95),executions}};
 const out=resolve(option('--out') || 'benchmark/reports/local-report.json');
 await mkdir(dirname(out),{recursive:true}); await writeFile(out,JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify({report:out,kind:report.run.kind,samples:report.sampleCount,metrics:report.groups.all.metrics},null,2));
