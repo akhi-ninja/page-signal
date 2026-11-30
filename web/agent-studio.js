@@ -24,12 +24,14 @@ $('download').addEventListener('click',()=>{if(!latest)return;const url=URL.crea
 
 let liveReport=[];
 $('live-run').addEventListener('click',async()=>{
+ if(!window.PageSignalAccount){$('live-status').textContent='Account service is loading. Please retry.';return;}
+ if(!await window.PageSignalAccount.ensureSignedIn())return;
  const file=$('live-file').files[0],engines=[...document.querySelectorAll('input[name="engine"]:checked')].map(e=>e.value);
  if(!file||!['image/jpeg','image/png'].includes(file.type)||file.size>10000000||!engines.length||!$('live-consent').checked){$('live-status').textContent='Choose a JPEG or PNG under 10 MB, engines, and confirm consent.';return;}
  $('live-run').disabled=true;$('live-download').hidden=true;$('live-results').replaceChildren();liveReport=[];
  try{
   const status=await fetch('/api/ai/status',{cache:'no-store'});const account=await status.json();
-  if(!status.ok||!account.user)throw new Error('Sign in through the document extractor first.');
+  if(!status.ok||!account.user)throw new Error('Sign in using the account button first.');
   const bitmap=await createImageBitmap(file);const scale=Math.min(1,2000/Math.max(bitmap.width,bitmap.height));
   const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
   const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
@@ -54,3 +56,13 @@ $('live-run').addEventListener('click',async()=>{
  }catch(error){$('live-status').textContent=error.message;}finally{$('live-run').disabled=false;}
 });
 $('live-download').addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(liveReport,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='pagesignal-live-comparison.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+
+function mode(){const live=location.hash==='#live';$('playground').hidden=live;$('live').hidden=!live;for(const a of document.querySelectorAll('[data-mode]'))a.setAttribute('aria-current',String(a.dataset.mode===(live?'live':'playground')));}
+window.addEventListener('hashchange',mode);mode();
+let previewURL;
+$('live-file').addEventListener('change',()=>{
+ if(previewURL)URL.revokeObjectURL(previewURL);
+ const f=$('live-file').files[0];$('file-preview').hidden=true;$('file-preview').removeAttribute('src');$('file-name').textContent=f?f.name:'';
+ if(f&&['image/jpeg','image/png'].includes(f.type)&&f.size<=10000000){previewURL=URL.createObjectURL(f);$('file-preview').src=previewURL;$('file-preview').hidden=false;}
+});
+window.pageSignalHasDocuments=()=>Boolean($('live-file').files.length||liveReport.length);
