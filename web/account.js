@@ -12,7 +12,7 @@
   const message = document.getElementById('account-message');
   function render() {
     button.hidden = state.authRequired === false;
-    button.textContent = state.user ? 'Account · ' + (state.usage ? state.usage.remaining + ' requests left' : 'Signed in') : 'Sign in';
+    button.textContent = state.user ? 'Account · ' + (state.usage ? state.usage.remaining + ' requests left' : 'Signed in') : 'Sign in / Sign up';
     document.getElementById('account-signed-in').hidden = !state.user;
     document.getElementById('account-sign-in').hidden = Boolean(state.user);
     document.getElementById('account-name').textContent = state.user?.email || '';
