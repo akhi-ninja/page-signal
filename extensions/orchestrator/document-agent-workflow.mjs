@@ -22,7 +22,7 @@ export function createDocumentAgentWorkflow({pages,agents,router,reconcile,class
    const workflow=createAgentWorkflow({page:p,classify,validate,extractFields:agents.fields,extractTables:agents.tables,inspectLayout:agents.layout,extractHandwriting:agents.handwriting,enableTables:tableHint&&typeof agents.tables==='function',enableLayout:enableVisual&&visualHint&&typeof agents.layout==='function',enableHandwriting:enableVisual&&visualHint&&typeof agents.handwriting==='function'});
    const state=await workflow.start({signal:config.signal,recursionLimit:16});
    let result={document_type:hint.kind,fields:state.fields,tables:state.tables};
-   const issues=[...state.issues],proposals=[];
+   const issues=[...state.issues],proposals=[],attempted=new Set();
    if(tableHint&&typeof agents.tables!=='function')issues.push('table_specialist_unavailable');
    if(typeof recheck==='function'){
     for(const issue of state.issues){
@@ -30,7 +30,8 @@ export function createDocumentAgentWorkflow({pages,agents,router,reconcile,class
      const match=/^(?:unverified_field|unresolved_field):(\d+)$/.exec(issue);
      if(!match)continue;
      const index=Number(match[1]);
-     if(proposals.some(x=>x.fieldIndex===index))continue;
+     if(attempted.has(index))continue;
+     attempted.add(index);
      remaining--;
      try{
       const response=await recheck({page:p,result,fieldIndex:index,signal:config.signal});
@@ -40,11 +41,15 @@ export function createDocumentAgentWorkflow({pages,agents,router,reconcile,class
        if(before&&after&&before.value===after.value&&before.label===after.label&&before.section===after.section&&before.state===after.state&&typeof after.evidence==='string'&&after.evidence.trim()&&p.text.includes(after.evidence)&&typeof before.value==='string'&&before.value.trim()&&after.evidence.includes(before.value)){
         result={...result,fields:result.fields.map((f,i)=>i===index?{...f,evidence:after.evidence}:f)};
        }else issues.push('invalid_recheck_repair');
-      }else if(response.status==='proposal_requires_review')proposals.push({fieldIndex:index,proposal:response.proposal});
+      }else if(response.status==='proposal_requires_review'){
+       const f=response.proposal;
+       if(f&&f.label===result.fields[index]?.label&&f.section===result.fields[index]?.section&&f.state==='filled'&&typeof f.value==='string'&&f.value.trim()&&f.value.length<=20000&&typeof f.evidence==='string'&&f.evidence.trim()&&p.text.includes(f.evidence)&&f.evidence.includes(f.value))proposals.push({fieldIndex:index,proposal:{label:f.label,section:f.section,state:f.state,value:f.value,evidence:f.evidence}});
+       else issues.push('invalid_recheck_proposal');
+      }
      }catch(error){if(config.signal?.aborted||error?.name==='AbortError')throw error;issues.push('recheck_failed');}
     }
    }
-   outputs.push({pageNumber:p.pageNumber,documentId:p.documentId,result,issues:[...new Set([...issues,...validate(result,p.text).issues])],proposals,layout:state.layout,handwriting:state.handwriting});
+   outputs.push({pageNumber:p.pageNumber,documentId:p.documentId,result,issues:[...new Set([...issues.filter(code=>!/^(?:unverified_field|unresolved_field):\d+$/.test(code)),...validate(result,p.text).issues])],proposals,layout:state.layout,handwriting:state.handwriting});
   }
   return {pages:outputs};
  })
