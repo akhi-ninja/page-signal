@@ -3,6 +3,10 @@
   if (location.hostname === 'page-signal.vercel.app') location.replace('https://www.pagesignal.studio' + location.pathname + location.search + location.hash);
   let signingIn = false;
   let state = { configured: false, authRequired: true, authConfigured: false, user: null, providers: {} };
+  const callback = new URL(location.href);callback.searchParams.delete('signin');callback.searchParams.delete('error');
+  const callbackURL = callback.pathname+callback.search+callback.hash;
+  callback.searchParams.set('signin','failed');
+  const errorCallbackURL = callback.pathname+callback.search+callback.hash;
   const dialog = document.getElementById('account-dialog');
   const button = document.getElementById('account-button');
   const message = document.getElementById('account-message');
@@ -19,6 +23,7 @@
     document.getElementById('login-github').disabled = signingIn;
     document.getElementById('login-linkedin').hidden = !state.authConfigured || !state.providers.linkedin;
     document.getElementById('login-linkedin').disabled = signingIn || !state.authConfigured || !state.providers.linkedin;
+    document.getElementById('email-sign-in').hidden = !state.authConfigured || !state.providers.email;
     document.getElementById('email-submit').disabled = !state.authConfigured || !state.providers.email;
     document.getElementById('email-address').disabled = !state.authConfigured || !state.providers.email;
     document.getElementById('account-setup').hidden = state.authConfigured && Object.values(state.providers).some(Boolean);
@@ -48,7 +53,7 @@
     if (window.pageSignalHasDocuments?.() && !confirm('Social sign-in reloads this tab. Export your results first; you will need to upload the original documents again. Continue?')) return;
     const target=event.currentTarget;signingIn=true;render();target.disabled=true;message.textContent='Opening secure sign-in…';
     try {
-      const data = await post('sign-in/social', { provider, callbackURL: '/extractor', errorCallbackURL: '/extractor?signin=failed' });
+      const data = await post('sign-in/social', { provider, callbackURL, errorCallbackURL });
       const url=new URL(data.url);
       if (url.protocol!=='https:') throw new Error('Invalid sign-in destination');
       location.assign(url.href);
@@ -59,7 +64,7 @@
     if (window.pageSignalHasDocuments?.() && !confirm('Connecting LinkedIn reloads this tab. Export your results first; choose your files again afterwards. Continue?')) return;
     signingIn=true;render();message.textContent='Opening LinkedIn to connect this account…';
     try {
-      const data=await post('link-social',{provider:'linkedin',callbackURL:'/extractor',errorCallbackURL:'/extractor?signin=failed'});
+      const data=await post('link-social',{provider:'linkedin',callbackURL,errorCallbackURL});
       const url=new URL(data.url);if(url.protocol!=='https:' || url.hostname!=='www.linkedin.com')throw new Error('Invalid LinkedIn destination');
       location.assign(url.href);
     } catch { signingIn=false;render();message.textContent='LinkedIn could not be connected. Sign out and sign in with your original provider again, then retry. Your LinkedIn email must match this account and be verified.'; }
@@ -68,7 +73,7 @@
     event.preventDefault();const submit=document.getElementById('email-submit');submit.disabled=true;
     message.textContent='Sending sign-in link…';
     try {
-      await post('sign-in/magic-link', { email: document.getElementById('email-address').value.trim(), callbackURL: '/extractor', errorCallbackURL: '/extractor?signin=failed' });
+      await post('sign-in/magic-link', { email: document.getElementById('email-address').value.trim(), callbackURL, errorCallbackURL });
       message.textContent='If this address can sign in, a one-time link will arrive shortly. Check your inbox and spam folder. It expires in 10 minutes. Return to this tab after signing in.';
     } catch (error) { message.textContent=error.message; }
     finally { render(); }
@@ -84,7 +89,7 @@
       await ready;
       if (state.statusUnavailable) await refresh();
       if (state.authRequired === false || state.user) return true;
-      message.textContent='Sign in with an available provider to upload documents. After signing in, choose or drop your files again.';
+      message.textContent='Sign in with an available provider to continue. Social sign-in reloads this page; select your files again afterwards.';
       if (!dialog.open) dialog.showModal();
       return false;
     }
