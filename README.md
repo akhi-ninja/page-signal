@@ -638,3 +638,33 @@ npx buildtrial --config webpack.prod.cjs --target es2020 --runs 3
 ```
 
 Add `--verify scripts/check-build.cjs` to exercise each candidate using its temporary output directory in `process.env.BUILDTRIAL_OUTPUT`. Use `--json` for machine-readable results. BuildTrial flags missing declared entry points and type declarations under the configured output directory. The TypeScript SDK example demonstrates a loader swap that drops the published declarations.
+
+## PageSignal Agents
+
+Experimental Node.js 22+ SDK, version 0.1.0 release candidate. npm publication is pending. Use trusted application-owned agent functions, explicit execution plans, model budgets, field/table specialists, evidence checks and conservative multi-page reconciliation. Hosted Agent Studio is separate from the SDK.
+
+```js
+import { createAgentRegistry, createSupervisor } from '@pagesignal/agents';
+const registry = createAgentRegistry();
+registry.register({name:'inspect', execute:({input})=>input});
+const run = createSupervisor({registry, maxSteps:1});
+console.log(await run({input:'sample', plan:['inspect']}));
+```
+
+[Agent SDK source and integration guide](https://github.com/akhi-ninja/page-signal/tree/main/extensions/agents). Caller owns provider credentials, quotas, authorization and review. No accuracy improvement is claimed.
+
+## PageSignal Connectors
+
+Experimental Node.js 22+ ESM SDK, version 0.1.0 release candidate. npm publication is pending. Supports synthetic connector contracts, explicit mapping, schema validation and deterministic source reconciliation. Custom endpoint simulation does not fetch live URLs. Hosted credential storage and transport are separate features. TypeScript declarations are not included in this candidate.
+
+```js
+import { createConnectorHub } from '@pagesignal/connectors';
+const hub = createConnectorHub([{id:'sample',name:'Sample',category:'demo',synthetic:true,execute:async()=>({fields:[{key:'name',value:'Example',evidence:'Fixture'}]})}]);
+console.log(await hub.test('sample',{synthetic:true}));
+```
+
+[Connector SDK source and integration guide](https://github.com/akhi-ninja/page-signal/tree/main/extensions/connectors).
+
+## Agent Studio
+
+[Open Agent Studio](https://www.pagesignal.studio/agent-studio). Explore synthetic graph scenarios or compare supported live engines on a JPEG or PNG page with an optional transcript. Live execution requires a configured server, verified sign-in and available quota. Review outputs against the source; results are not a validated accuracy benchmark. Shared sign-in returns to the originating product page.
