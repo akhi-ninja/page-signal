@@ -33,7 +33,9 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
       - run: npm ci --ignore-scripts
+      - run: npm run build:packages
       - run: npm test
+      - run: npm run docs:check && npm run releases:check
       - name: Validate packed consumer
         env:
           PACKAGE: ${{ matrix.package }}
