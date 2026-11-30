@@ -79,3 +79,5 @@ export function createPageWorkflow({page,extractPage,checkpointer,requireApprova
   graph
  };
 }
+
+export {createAgentWorkflow} from './agent-workflow.mjs';
