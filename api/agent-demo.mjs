@@ -16,10 +16,12 @@ export async function runAgentDemo(scenario){
  const result=await createDocumentAgentWorkflow({pages,agents,router,classify:classifyDocument,validate:validateDocumentOutput,reconcile:reconcileDocumentPages,recheck}).start();
  return {mode:'synthetic',provider:'deterministic mock',paidCalls:0,durationMs:Math.round(performance.now()-start),events,result};
 }
-export default async function handler(request){
+export async function handler(request){
  if(request.method!=='GET')return Response.json({error:'Use GET'},{status:405});
  const scenario=new URL(request.url).searchParams.get('scenario')||'invoice';
  if(!['invoice','repair','conflict'].includes(scenario))return Response.json({error:'Unknown scenario'},{status:400});
  try{return Response.json(await runAgentDemo(scenario),{headers:{'Cache-Control':'no-store'}});}
  catch{return Response.json({error:'Demo execution failed'},{status:500});}
 }
+
+export default {fetch:handler};
