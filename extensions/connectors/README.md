@@ -1,2 +1,15 @@
-# Connector Hub foundation
-Industry-independent synthetic connector catalog, execution contract, evidence validation and explicit field mapping. Preview at /connectors/. No credentials, network access, custom endpoint execution, persistence or AI. Next: declarative connector definitions, canonical schema registry, deterministic triangulation and rules, then authorized server-side execution with tenant isolation, SSRF protection, secrets and audit. Synthetic marker is not a privacy control. Package is not published.
+# PageSignal Connectors
+
+Experimental MIT-licensed Node.js 22+ ESM SDK for synthetic connector execution, evidence mapping and deterministic source reconciliation. Package release candidate v0.1.0; registry availability must be verified.
+
+```js
+import { createConnectorHub, mapConnectorFields } from '@pagesignal/connectors';
+const hub = createConnectorHub([{
+ id:'sample', name:'Sample', category:'demo', synthetic:true,
+ execute:async()=>({fields:[{key:'name',value:'Example',evidence:'Synthetic fixture'}]})
+}]);
+const result=await hub.test('sample',{synthetic:true});
+console.log(mapConnectorFields(result,[{source:'name',target:'company_name'}]));
+```
+
+Subpath exports: `/intelligence`, `/custom`, `/catalog`, `/discovery`. See CATALOG.md and INTELLIGENCE.md for capabilities and limitations. Custom endpoint definitions simulate supplied response objects; they do not perform network requests. Hosted credential storage and authorized HTTP transport are separate server features, not bundled in this SDK. Catalog entries are not necessarily live integrations. Candidate results require review. No built-in TypeScript declarations in this initial package. A synthetic marker is not a privacy or security control. 
