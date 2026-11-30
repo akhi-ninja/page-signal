@@ -52,9 +52,9 @@ test('real auth handler starts both OAuth providers with state and the correct c
  }finally{database.close();await runtime.pool.end();}
 });
 
-function accountUI(providers){
+function accountUI(providers, route='/extractor'){
  const html=readFileSync('web/extractor.html','utf8'),script=readFileSync('web/account.js','utf8');
- const dom=new JSDOM(html,{url:'https://www.pagesignal.studio/',runScripts:'outside-only'});
+ const dom=new JSDOM(html,{url:'https://www.pagesignal.studio'+route,runScripts:'outside-only'});
  const {window}=dom;let calls=[];
  window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
  window.HTMLDialogElement.prototype.close=function(){this.open=false;};
@@ -170,4 +170,22 @@ test('stale failure URL cannot keep the dialog open when a valid session exists'
  window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};window.HTMLDialogElement.prototype.close=function(){this.open=false;};
  window.fetch=async()=>({ok:true,json:async()=>({authRequired:true,authConfigured:true,user:{email:'owner@example.com'},providers:{github:true,linkedin:true}})});
  try{window.eval(readFileSync('web/account.js','utf8'));await window.PageSignalAccount.ready;await Promise.resolve();assert.equal(window.document.getElementById('account-dialog').open,false);assert.equal(window.document.getElementById('account-sign-in').hidden,true);assert.match(window.document.getElementById('account-button').textContent,/Account/);}finally{window.close();}
+});
+
+for(const route of ['/', '/agent-studio#live', '/sync', '/buildtrial', '/package-size']) test('shared sign-in returns to '+route,async()=>{
+ const {dom,window,calls}=accountUI({github:true,linkedin:true},route);
+ try{
+  await window.PageSignalAccount.ready;
+  await window.PageSignalAccount.ensureSignedIn();
+  window.document.getElementById('login-linkedin').click();
+  await new Promise(r=>setTimeout(r,0));
+  const request=calls.find(c=>c.path==='/api/auth/sign-in/social');
+  const body=JSON.parse(request.options.body);
+  assert.equal(body.callbackURL,route);
+  const failure=new URL(body.errorCallbackURL,window.location.origin);
+  assert.equal(failure.pathname,window.location.pathname);
+  assert.equal(failure.hash,window.location.hash);
+  assert.equal(failure.searchParams.get('signin'),'failed');
+  assert.equal(failure.origin,window.location.origin);
+ }finally{dom.window.close();}
 });
