@@ -7,7 +7,7 @@ const markdown=readFileSync('CHANGELOG.md','utf8'),metadata=JSON.parse(readFileS
 test('release history includes real published versions and distinguishes npm-only history',()=>{
  const html=renderReleases(markdown,metadata),dom=new JSDOM(html);const document=dom.window.document;
  assert.deepEqual(parseChangelog(markdown).map(r=>r.version),['2.0.0','1.1.1','0.1.0']);
- assert.equal(document.querySelectorAll('.history > article.release').length,3 + metadata.orchestrator.length);
+ assert.equal(document.querySelectorAll('.history > article.release').length,parseChangelog(markdown).length + metadata.orchestrator.length + (metadata.platformUpdates??[]).length + (metadata.candidates??[]).length);
  assert.ok(document.getElementById('orchestrator-v0.1.1'));
  const sync=document.getElementById('sync-v0.1.0');
  assert.equal(sync.closest('.product-releases').id,'sync-releases');
@@ -49,7 +49,7 @@ test('release filters, migration links, keyboard tabs and copy work together',as
  assert.equal(window.document.getElementById('buildtrial-releases').hidden,false);
  mainTab.click();
  assert.equal(syncPanel.hidden,true);
- window.document.querySelector('a[href="#v0.1.0"]').click();assert.equal([...window.document.querySelectorAll('.history > .release')].filter(x=>!x.hidden).length,3 + metadata.orchestrator.length);
+ window.document.querySelector('a[href="#v0.1.0"]').click();assert.equal([...window.document.querySelectorAll('.history > .release')].filter(x=>!x.hidden).length,parseChangelog(markdown).length + metadata.orchestrator.length + (metadata.platformUpdates??[]).length + (metadata.candidates??[]).length);
  const tab=window.document.getElementById('tab-react');tab.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
  assert.equal(window.document.activeElement.id,'tab-angular');assert.equal(window.document.getElementById('install-angular').hidden,false);assert.equal(window.document.getElementById('install-react').hidden,true);
  window.document.querySelector('[data-copy=install-angular]').click();await new Promise(resolve=>setImmediate(resolve));assert.equal(copied,'npm install @pagesignal/angular@2.0.0');
@@ -59,4 +59,17 @@ test('new changelog versions appear without inventing dates and note text is esc
  const html=renderReleases('## 2.0.1\n\n- <script>example</script>\n\n'+markdown,metadata);
  assert.match(html,/id="v2.0.1"/);assert.match(html,/&lt;script&gt;example&lt;\/script&gt;/);assert.ok(!html.includes('<script>example'));
  assert.throws(()=>parseChangelog('## invalid\n- bad'),/stable version/);
+});
+
+test('candidate cards do not advertise unpublished npm packages',()=>{
+ const dom=new JSDOM(renderReleases(markdown,metadata));
+ for(const candidate of metadata.candidates??[]){
+  const card=dom.window.document.getElementById(candidate.name+'-candidate');
+  assert.ok(card);
+  assert.match(card.textContent,/npm pending/);
+  assert.equal(card.querySelectorAll('a[href*="npmjs.com"]').length,0);
+  assert.ok(card.querySelector('a[href="/docs#pagesignal-'+candidate.name+'"]'));
+ }
+ for(const update of metadata.platformUpdates??[]) assert.ok(dom.window.document.getElementById('platform-'+update.id));
+ dom.window.close();
 });
