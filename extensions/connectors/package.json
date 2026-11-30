@@ -12,5 +12,15 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "files": [
+    "*.mjs",
+    "README.md",
+    "LICENSE",
+    "CATALOG.md",
+    "INTELLIGENCE.md"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }
