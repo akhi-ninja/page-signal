@@ -45,3 +45,14 @@ export function createDocumentExtractionAdapter({extractPage,reserveModelCall}) 
  const run=createSupervisor({registry,maxSteps:2,timeoutMs:120000});
  return async page=>(await run({input:page,plan:['quality','extract']})).extract;
 }
+
+export {classifyDocument,createRoutedExtractionAdapter} from './document-routing.mjs';
+
+export {createExtractionSpecialists} from './extraction-specialists.mjs';
+
+export {createVisualAgents,verifyFieldEvidence,validateDocumentOutput} from './document-review.mjs';
+
+export {reconcileDocumentPages} from './multi-page.mjs';
+export {createTargetedRecheckAgent} from './targeted-recheck.mjs';
+
+export {createModelRouter} from './model-router.mjs';

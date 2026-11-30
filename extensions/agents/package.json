@@ -16,7 +16,13 @@
     "index.mjs",
     "index.d.ts",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "document-routing.mjs",
+    "extraction-specialists.mjs",
+    "document-review.mjs",
+    "multi-page.mjs",
+    "targeted-recheck.mjs",
+    "model-router.mjs"
   ],
   "publishConfig": {
     "access": "public"

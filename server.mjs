@@ -10,6 +10,7 @@ const accounts = process.env.PAGESIGNAL_AUTH_MODE === 'accounts';
 const token = process.env.PAGESIGNAL_API_KEY;
 if (!accounts && (!token || token.length < 24)) throw new Error('Set PAGESIGNAL_API_KEY to a random secret of at least 24 characters, or select PAGESIGNAL_AUTH_MODE=accounts.');
 const assets = {
+  '/agent-studio':['web/agent-studio.html','text/html'], '/agent-studio.css':['web/agent-studio.css','text/css'], '/agent-studio.js':['web/agent-studio.js','text/javascript'],
   '/social/home.png': ['web/social/home.png','image/png'],
   '/social/extractor.png': ['web/social/extractor.png','image/png'],
   '/social/sync.png': ['web/social/sync.png','image/png'],
@@ -94,6 +95,7 @@ createServer(async(request,response)=>{
     return await send(response,accounts?await accountExtract(input):await extract(input,process.env));
    }finally{active--;}
   }
+  if(path==='/api/agent-demo'){const {handler}=await import('./api/agent-demo.mjs');return await send(response,await handler(await webRequest(request,origin,0)));}
   const asset=assets[path];if(!asset||!['GET','HEAD'].includes(request.method))return await send(response,json({error:'Not found.'},404));
   response.writeHead(200,{'Content-Type':asset[1]+(asset[1].startsWith('image/')?'':'; charset=utf-8'),'X-Content-Type-Options':'nosniff'});
   response.end(request.method==='HEAD'?undefined:await readFile(new URL(asset[0],import.meta.url)));

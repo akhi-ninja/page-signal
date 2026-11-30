@@ -23,9 +23,22 @@
     }
   },
   "rewrites": [
-    { "source": "/extractor", "destination": "/extractor.html" },
-    { "source": "/buildtrial", "destination": "/buildtrial.html" },
-    { "source": "/package-size", "destination": "/package-size/index.html" },
+    {
+      "source": "/agent-studio",
+      "destination": "/agent-studio.html"
+    },
+    {
+      "source": "/extractor",
+      "destination": "/extractor.html"
+    },
+    {
+      "source": "/buildtrial",
+      "destination": "/buildtrial.html"
+    },
+    {
+      "source": "/package-size",
+      "destination": "/package-size/index.html"
+    },
     {
       "source": "/extension-connect",
       "destination": "/extension-connect.html"
