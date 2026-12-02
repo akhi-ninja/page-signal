@@ -105,6 +105,19 @@ const aiCandidates=()=>jobs.filter(job=>job.valid&&!job.ai&&!job.requestAI&&job.
 function sourceButtons(sources){
  return (sources||[]).map(source=>'<div class="review-evidence"><button type="button" data-source-page="'+source.page+'" data-source-excerpt="'+escapeHtml(source.excerpt)+'">Page '+source.page+'</button> '+escapeHtml(source.excerpt)+'</div>').join('');
 }
+function reviewQueue(entries){
+ if(!entries.length)return '';
+ return '<details id="field-review-queue"><summary>Flagged fields (<span data-review-count>'+entries.length+'</span>)</summary><ul>'+entries.join('')+'</ul></details>';
+}
+function removeReviewedEntry(control){
+ const entry=$('queue-'+control.id);
+ if(!entry)return;
+ const queue=$('field-review-queue');
+ entry.remove();
+ const remaining=queue.querySelectorAll('li').length;
+ if(remaining)queue.querySelector('[data-review-count]').textContent=remaining;
+ else queue.remove();
+}
 function renderDocumentTools(job){
  const fields=Object.entries(job.requestedFields||{}).map(([key,field])=>
    '<div class="requested-field"><label>'+escapeHtml(field.label)+'<input data-request-key="'+escapeHtml(key)+'" value="'+escapeHtml(field.value)+'" placeholder="Not found"></label>'+sourceButtons(field.source?[field.source]:[])+'</div>').join('');
@@ -135,18 +148,30 @@ function render(){
  viewer=new DocumentViewer($('document-source'),job,loadPdfModule);
  const body=$('tabBody');
  if(tab==='AI review'||(tab==='Fields'&&job.ai&&job.aiPages.some(page=>!page.error))){
-   body.innerHTML=reconcilePages(job.aiPages).conflicts.map(c=>'<p class="warn">Different values for '+escapeHtml([c.section,c.label].filter(Boolean).join(' / '))+' across pages '+c.sources.map(s=>s.page).join(', ')+'. Review before export.</p>').join('')+job.aiPages.map(page=>{
+   const flagged=[];
+   const pagesMarkup=reconcilePages(job.aiPages).conflicts.map(c=>'<p class="warn">Different values for '+escapeHtml([c.section,c.label].filter(Boolean).join(' / '))+' across pages '+c.sources.map(s=>s.page).join(', ')+'. Review before export.</p>').join('')+job.aiPages.map(page=>{
      const heading='<h3>Page '+page.page+' · '+escapeHtml(page.document_title||page.document_type?.replaceAll('_',' ')||'Needs review')+'</h3>';
      if(page.error)return '<details open class="ai-page"><summary>'+heading+'</summary><p class="warn">'+escapeHtml(page.error)+'</p></details>';
      const metadata=[page.issuer,page.classification_status==='identified'?'Identified':'Needs review',page.form_number&&'Form '+page.form_number,page.form_revision&&'Edition '+page.form_revision,page.page_role].filter(Boolean).map(escapeHtml).join(' · ');
-     const fields=page.fields.map((field,i)=>{
+     const fields=verifyFields(page,job.pageTexts?.[page.page]||'',page.page).map((field,i)=>{
+       const controlId='review-field-'+page.page+'-'+i;
+       const verification=field.verification;
+       if(['needs_review','illegible'].includes(verification.status)){
+         const label=[field.section,field.label].filter(Boolean).join(' / ');
+         const reasons=verification.reasons.map(reason=>reason.replaceAll('_',' ')).join(', ');
+         flagged.push('<li id="queue-'+controlId+'"><button type="button" data-review-target="'+controlId+'">Page '+page.page+' · '+escapeHtml(label)+'</button> '+escapeHtml(reasons)+'</li>');
+       }
+       const confirm=verification.status==='needs_review'
+         ? '<button type="button" data-confirm-page="'+page.page+'" data-confirm-field="'+i+'">Confirm current value</button>'
+         : '';
        const checkbox=['checked','unchecked'].includes(field.state)||field.checkbox;
-       const control=checkbox?'<select aria-label="'+escapeHtml(field.label)+'" data-checkbox-page="'+page.page+'" data-checkbox-field="'+i+'">'+['checked','unchecked','blank'].map(state=>'<option value="'+state+'" '+(field.state===state?'selected':'')+'>'+state+'</option>').join('')+'</select>':'<input data-ai-page="'+page.page+'" data-ai-field="'+i+'" value="'+escapeHtml(field.value)+'" placeholder="'+escapeHtml(field.state)+'">';
-       return '<div class="quality-field"><label>'+escapeHtml([field.section,field.label].filter(Boolean).join(' / '))+control+'<small>'+escapeHtml(field.state)+' · '+escapeHtml(verifyFields({fields:[field]},job.pageTexts?.[page.page]||'',page.page)[0].verification.status.replaceAll('_',' '))+'</small></label>'+(field.state!=='blank'?'<button type="button" data-recheck-page="'+page.page+'" data-recheck-field="'+i+'" '+(job.rechecking?'disabled':'')+'>Recheck source with AI</button><small>One additional AI request; result needs your review.</small>':'')+(field.recheck?'<p class="meta">'+escapeHtml(field.recheck.message||'AI crop result — review before applying')+'</p>'+(field.recheck.proposals||[]).map((proposal,p)=>'<p>'+escapeHtml(proposal.label)+': '+escapeHtml(proposal.value??proposal.state)+' <button type="button" data-apply-recheck-page="'+page.page+'" data-apply-recheck-field="'+i+'" data-proposal="'+p+'">Use this value</button></p>').join(''):'')+sourceButtons(field.evidence?[{page:page.page,excerpt:field.evidence}]:[])+'</div>';
+       const control=checkbox?'<select id="'+controlId+'" aria-label="'+escapeHtml(field.label)+'" data-checkbox-page="'+page.page+'" data-checkbox-field="'+i+'">'+['checked','unchecked','blank'].map(state=>'<option value="'+state+'" '+(field.state===state?'selected':'')+'>'+state+'</option>').join('')+'</select>':'<input id="'+controlId+'" data-ai-page="'+page.page+'" data-ai-field="'+i+'" value="'+escapeHtml(field.value)+'" placeholder="'+escapeHtml(field.state)+'">';
+       return '<div class="quality-field"><label>'+escapeHtml([field.section,field.label].filter(Boolean).join(' / '))+control+'<small>'+escapeHtml(field.state)+' · '+escapeHtml(verification.status.replaceAll('_',' '))+'</small></label>'+confirm+(field.state!=='blank'?'<button type="button" data-recheck-page="'+page.page+'" data-recheck-field="'+i+'" '+(job.rechecking?'disabled':'')+'>Recheck source with AI</button><small>One additional AI request; result needs your review.</small>':'')+(field.recheck?'<p class="meta">'+escapeHtml(field.recheck.message||'AI crop result — review before applying')+'</p>'+(field.recheck.proposals||[]).map((proposal,p)=>'<p>'+escapeHtml(proposal.label)+': '+escapeHtml(proposal.value??proposal.state)+' <button type="button" data-apply-recheck-page="'+page.page+'" data-apply-recheck-field="'+i+'" data-proposal="'+p+'">Use this value</button></p>').join(''):'')+sourceButtons(field.evidence?[{page:page.page,excerpt:field.evidence}]:[])+'</div>';
      }).join('');
      const tables=page.tables.map(table=>'<h4>'+escapeHtml(table.title||'Table')+'</h4><div class="table-scroll"><table><thead><tr>'+table.columns.map(column=>'<th>'+escapeHtml(column)+'</th>').join('')+'</tr></thead><tbody>'+table.rows.map(row=>'<tr>'+row.map(cell=>'<td>'+escapeHtml(cell??'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>').join('');
      return '<details open class="ai-page"><summary>'+heading+'</summary><p class="meta">'+metadata+'</p>'+((page.classification_evidence||[]).length?'<p class="meta">Evidence · '+page.classification_evidence.map(escapeHtml).join(' · ')+'</p>':'')+(job.scanQuality?.[page.page]?.warnings||[]).map(w=>'<p class="warn">Scan quality: '+escapeHtml(w.replaceAll('_',' '))+'. Check the original page.</p>').join('')+'<div class="fields">'+fields+'</div>'+tables+page.review_notes.map(note=>'<p class="warn">'+escapeHtml(note)+'</p>').join('')+'</details>';
    }).join('');
+   body.innerHTML=reviewQueue(flagged)+pagesMarkup;
    return;
  }
  if(tab==='JSON'){body.innerHTML='<pre class="code"></pre>';body.firstChild.textContent=JSON.stringify(output(job),null,2);return;}
@@ -430,6 +455,23 @@ $('result').addEventListener('submit',async e=>{
  job.sharedText=true;void askDocument(job,mode,question);
 });
 $('result').addEventListener('click',e=>{
+ const jump=e.target.closest('[data-review-target]');
+ if(jump){
+   const control=$(jump.dataset.reviewTarget);
+   control.closest('details').open=true;
+   control.focus();
+   return;
+ }
+ const confirm=e.target.closest('[data-confirm-field]');
+ if(confirm){
+   const job=jobs.find(item=>item.id===selected);
+   const page=job.aiPages.find(item=>item.page===Number(confirm.dataset.confirmPage));
+   const index=Number(confirm.dataset.confirmField);
+   page.fields[index].reviewed=true;
+   render();
+   $('review-field-'+page.page+'-'+index).focus();
+   return;
+ }
  const recheck=e.target.closest('[data-recheck-page]'),apply=e.target.closest('[data-apply-recheck-page]');
  if(recheck||apply){
   const job=jobs.find(j=>j.id===selected);if(!job)return;
@@ -479,6 +521,9 @@ $('result').addEventListener('input',e=>{
    field.value=e.target.value.trim()||null;
    if(!['checked','unchecked'].includes(field.state))field.state=field.value===null?'blank':'filled';
    field.reviewed=true;
+   removeReviewedEntry(e.target);
+   e.target.closest('.quality-field').querySelector('[data-confirm-field]')?.remove();
+   e.target.closest('label').querySelector('small').textContent=field.state+' · user reviewed';
    return;
  }
  const key=e.target.dataset.field;
