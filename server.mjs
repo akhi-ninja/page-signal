@@ -96,6 +96,12 @@ createServer(async(request,response)=>{
     return await send(response,accounts?await accountExtract(input):await extract(input,process.env));
    }finally{active--;}
   }
+  if(path.startsWith('/api/v1/workflows/')){
+   if(accounts)return await send(response,json({error:'Workflow preview is available in Community service mode only.'},404));
+   const {workflowApi}=await import('./lib/workflow-api.mjs');
+   if(active>=3)return await send(response,json({error:'Processing capacity reached. Retry later.'},429));
+   active++;try{return await send(response,await workflowApi(await webRequest(request,origin,65536)));}finally{active--;}
+  }
   if(path==='/api/agent-demo'){const {handler}=await import('./api/agent-demo.mjs');return await send(response,await handler(await webRequest(request,origin,0)));}
   const asset=assets[path];if(!asset||!['GET','HEAD'].includes(request.method))return await send(response,json({error:'Not found.'},404));
   response.writeHead(200,{'Content-Type':asset[1]+(asset[1].startsWith('image/')?'':'; charset=utf-8'),'X-Content-Type-Options':'nosniff'});
