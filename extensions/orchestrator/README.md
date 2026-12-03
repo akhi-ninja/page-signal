@@ -33,3 +33,18 @@ createAgentWorkflow composes injected classification, field extraction, optional
 
 ## Experimental document-level agent graph
 createDocumentAgentWorkflow processes up to 32 rendered pages sequentially, with parallel enabled specialists inside each page graph. Deterministic heading/keyword hints activate table extraction; optional visual stages activate for unknown or image-only pages. These hints can miss tables or handwriting. Pass trusted PageSignal Agents adapters and a single per-document model router shared by every specialist and recheck; the router snapshot reports estimated budget use, not actual billing. The caller must wire all adapters to that router; the graph cannot enforce quotas on arbitrary injected callbacks. Rechecks are limited to two unique targets per document by default (maximum eight), and only literal evidence repairs with unchanged values apply automatically. Changed values remain review proposals. Reconciliation uses caller-assigned document boundaries. This single-use graph has no durable document checkpoint or approval endpoint; page-level checkpoint support remains separate. No hosted activation or publication.
+
+## General-purpose workflow foundation (source preview)
+
+The repository includes `workflow-definition.mjs` and `workflow-execution.mjs` for trusted Node.js handlers and versioned JSON DAGs. These are source-preview modules, not public exports of the published SDK yet.
+
+```js
+import {createWorkflowRegistry} from './workflow-definition.mjs';
+import {executeWorkflow} from './workflow-execution.mjs';
+const registry=createWorkflowRegistry().register('input',{execute:({input})=>input});
+const definition={schemaVersion:1,nodes:[{id:'start',type:'input',config:{}}],edges:[]};
+const result=await executeWorkflow(definition,registry,{input:{name:'Example'},maxSteps:1});
+console.log(result.outputs.start);
+```
+
+Single-entry acyclic graphs execute sequentially, with parent outputs keyed by node ID. Limits: 100 nodes, 500 edges, 120-second maximum deadline. Cancellation is cooperative: handlers must honor the signal; stopping the wait does not undo external side effects. Step limits are not model-call or cost quotas. Only register trusted handlers; validate and bound JSON payloads at the application boundary. No hosted API, durable state, conditional branching or parallel execution is included in this preview.
