@@ -219,6 +219,304 @@
           }
         }
       }
+    },
+    "/api/v1/workflows/node-types": {
+      "get": {
+        "operationId": "workflowNodeTypes",
+        "summary": "List synthetic node types",
+        "description": "Community service mode only. No paid models, external connectors or durable execution. Request limit 65536 bytes.",
+        "responses": {
+          "200": {
+            "description": "Successful preview response"
+          },
+          "400": {
+            "description": "Invalid request or graph"
+          },
+          "401": {
+            "description": "Missing or invalid service credential"
+          },
+          "404": {
+            "description": "Unavailable in account mode"
+          },
+          "405": {
+            "description": "Invalid method"
+          },
+          "413": {
+            "description": "Request too large"
+          },
+          "415": {
+            "description": "Expected JSON"
+          },
+          "429": {
+            "description": "Processing capacity reached"
+          },
+          "500": {
+            "description": "Execution failed"
+          }
+        }
+      }
+    },
+    "/api/v1/workflows/templates": {
+      "get": {
+        "operationId": "workflowTemplates",
+        "summary": "List synthetic workflow templates",
+        "description": "Community service mode only. No paid models, external connectors or durable execution. Request limit 65536 bytes.",
+        "responses": {
+          "200": {
+            "description": "Successful preview response"
+          },
+          "400": {
+            "description": "Invalid request or graph"
+          },
+          "401": {
+            "description": "Missing or invalid service credential"
+          },
+          "404": {
+            "description": "Unavailable in account mode"
+          },
+          "405": {
+            "description": "Invalid method"
+          },
+          "413": {
+            "description": "Request too large"
+          },
+          "415": {
+            "description": "Expected JSON"
+          },
+          "429": {
+            "description": "Processing capacity reached"
+          },
+          "500": {
+            "description": "Execution failed"
+          }
+        }
+      }
+    },
+    "/api/v1/workflows/validate": {
+      "post": {
+        "operationId": "workflowValidate",
+        "summary": "Validate a workflow definition",
+        "description": "Community service mode only. No paid models, external connectors or durable execution. Request limit 65536 bytes.",
+        "responses": {
+          "200": {
+            "description": "Successful preview response"
+          },
+          "400": {
+            "description": "Invalid request or graph"
+          },
+          "401": {
+            "description": "Missing or invalid service credential"
+          },
+          "404": {
+            "description": "Unavailable in account mode"
+          },
+          "405": {
+            "description": "Invalid method"
+          },
+          "413": {
+            "description": "Request too large"
+          },
+          "415": {
+            "description": "Expected JSON"
+          },
+          "429": {
+            "description": "Processing capacity reached"
+          },
+          "500": {
+            "description": "Execution failed"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "definition"
+                ],
+                "properties": {
+                  "definition": {
+                    "type": "object",
+                    "required": [
+                      "schemaVersion",
+                      "nodes",
+                      "edges"
+                    ],
+                    "properties": {
+                      "schemaVersion": {
+                        "const": 1
+                      },
+                      "nodes": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "type",
+                            "config"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                            },
+                            "type": {
+                              "enum": [
+                                "input",
+                                "output"
+                              ]
+                            },
+                            "config": {
+                              "type": "object",
+                              "maxProperties": 0
+                            }
+                          }
+                        }
+                      },
+                      "edges": {
+                        "type": "array",
+                        "maxItems": 500,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "source",
+                            "target"
+                          ],
+                          "properties": {
+                            "source": {
+                              "type": "string"
+                            },
+                            "target": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "input": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workflows/execute": {
+      "post": {
+        "operationId": "workflowExecute",
+        "summary": "Execute a two-node JSON passthrough workflow",
+        "description": "Community service mode only. No paid models, external connectors or durable execution. Request limit 65536 bytes.",
+        "responses": {
+          "200": {
+            "description": "Successful preview response"
+          },
+          "400": {
+            "description": "Invalid request or graph"
+          },
+          "401": {
+            "description": "Missing or invalid service credential"
+          },
+          "404": {
+            "description": "Unavailable in account mode"
+          },
+          "405": {
+            "description": "Invalid method"
+          },
+          "413": {
+            "description": "Request too large"
+          },
+          "415": {
+            "description": "Expected JSON"
+          },
+          "429": {
+            "description": "Processing capacity reached"
+          },
+          "500": {
+            "description": "Execution failed"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "definition"
+                ],
+                "properties": {
+                  "definition": {
+                    "type": "object",
+                    "required": [
+                      "schemaVersion",
+                      "nodes",
+                      "edges"
+                    ],
+                    "properties": {
+                      "schemaVersion": {
+                        "const": 1
+                      },
+                      "nodes": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "type",
+                            "config"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                            },
+                            "type": {
+                              "enum": [
+                                "input",
+                                "output"
+                              ]
+                            },
+                            "config": {
+                              "type": "object",
+                              "maxProperties": 0
+                            }
+                          }
+                        }
+                      },
+                      "edges": {
+                        "type": "array",
+                        "maxItems": 500,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "source",
+                            "target"
+                          ],
+                          "properties": {
+                            "source": {
+                              "type": "string"
+                            },
+                            "target": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "input": {}
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
