@@ -96,7 +96,7 @@ createServer(async(request,response)=>{
     return await send(response,accounts?await accountExtract(input):await extract(input,process.env));
    }finally{active--;}
   }
-  if(/^\/api\/v1\/(agents|connectors)(\/|$)/.test(path)){
+  if(/^\/api\/v1\/(agents|connectors|schema|data)(\/|$)/.test(path)){
    if(accounts)return await send(response,json({error:'Community service mode only.'},404));
    const {intelligenceApi}=await import('./lib/intelligence-api.mjs');
    if(active>=3)return await send(response,json({error:'Processing capacity reached. Retry later.'},429));
