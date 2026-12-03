@@ -24,6 +24,10 @@
   },
   "rewrites": [
     {
+      "source": "/developers",
+      "destination": "/developers.html"
+    },
+    {
       "source": "/agent-studio",
       "destination": "/agent-studio.html"
     },
