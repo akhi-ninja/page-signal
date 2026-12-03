@@ -22,3 +22,12 @@ export function createDocumentAgentWorkflow<B,S extends {status:string}>(options
  recheck?:(request:{page:Page;result:AgentDocumentResult;fieldIndex:number;signal?:AbortSignal})=>Promise<{status:string;result?:AgentDocumentResult;proposal?:Field}>;
  maxRechecks?:number;enableVisual?:boolean;
 }):{start(config?:WorkflowConfig):Promise<{pages:Array<{pageNumber:number;documentId?:string;result:AgentDocumentResult;issues:string[];proposals:Array<{fieldIndex:number;proposal:Field}>;layout:unknown[];handwriting:unknown[]}>;summary:S;issues:Array<{pageNumber:number;code:string}>;status:'completed'|'needs_review';budget:B}>};
+
+export interface WorkflowDefinition {schemaVersion:1;nodes:Array<{id:string;type:string;config:Record<string,unknown>}>;edges:Array<{source:string;target:string}>}
+export interface WorkflowIssue {code:string;path:string}
+export interface WorkflowEvent {nodeId:string;status:'started'|'completed'|'failed'|'cancelled'|'timed_out'}
+export interface WorkflowHandler {validate?:(config:Record<string,unknown>)=>unknown[];execute:(context:{input:unknown;inputs:Record<string,unknown>;config:Record<string,unknown>;signal:AbortSignal})=>unknown|Promise<unknown>}
+export interface WorkflowRegistry {register(type:string,handler:WorkflowHandler):WorkflowRegistry;get(type:string):Readonly<Required<WorkflowHandler>>|undefined;list():string[]}
+export function createWorkflowRegistry():WorkflowRegistry;
+export function validateWorkflow(definition:unknown,registry:WorkflowRegistry):{valid:boolean;issues:WorkflowIssue[];order:string[]};
+export function executeWorkflow(definition:WorkflowDefinition,registry:WorkflowRegistry,options?:{input?:unknown;signal?:AbortSignal;timeoutMs?:number;maxSteps?:number;onEvent?:(event:WorkflowEvent)=>void}):Promise<{status:'invalid'|'completed'|'failed'|'cancelled'|'timed_out';issues?:WorkflowIssue[];failedNode?:string;events:WorkflowEvent[];outputs:Record<string,unknown>}>;
