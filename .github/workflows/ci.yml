@@ -1,7 +1,8 @@
 name: Package checks
 on:
   push:
-    branches: [main, development]
+    branches: [main, development, feature/workflow-studio-foundation]
+  workflow_dispatch:
   pull_request:
     branches: [main, development]
 permissions:
