@@ -96,6 +96,12 @@ createServer(async(request,response)=>{
     return await send(response,accounts?await accountExtract(input):await extract(input,process.env));
    }finally{active--;}
   }
+  if(/^\/api\/v1\/(agents|connectors)(\/|$)/.test(path)){
+   if(accounts)return await send(response,json({error:'Community service mode only.'},404));
+   const {intelligenceApi}=await import('./lib/intelligence-api.mjs');
+   if(active>=3)return await send(response,json({error:'Processing capacity reached. Retry later.'},429));
+   active++;try{return await send(response,await intelligenceApi(await webRequest(request,origin,65536)));}finally{active--;}
+  }
   if(path.startsWith('/api/v1/workflows/')){
    if(accounts)return await send(response,json({error:'Workflow preview is available in Community service mode only.'},404));
    const {workflowApi}=await import('./lib/workflow-api.mjs');
