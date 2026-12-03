@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {mkdtemp,writeFile,rm,mkdir,symlink} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
@@ -16,7 +16,9 @@ test('public orchestrator entry point exposes working registry and executor',asy
 test('public workflow TypeScript declarations compile for an ESM consumer',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'pagesignal-types-'));
  try{
-  const entry=fileURLToPath(new URL('../extensions/orchestrator/index.mjs',import.meta.url)).replaceAll('\\','/');
+  const entry='@pagesignal/orchestrator';
+  await mkdir(join(dir,'node_modules','@pagesignal'),{recursive:true});
+  await symlink(fileURLToPath(new URL('../extensions/orchestrator',import.meta.url)),join(dir,'node_modules','@pagesignal','orchestrator'),'junction');
   const source=join(dir,'consumer.mts');
   await writeFile(source,`import {createWorkflowRegistry,validateWorkflow,executeWorkflow,type WorkflowDefinition,type WorkflowEvent} from ${JSON.stringify(entry)};
 const registry=createWorkflowRegistry().register('input',{execute:({input,signal})=>{signal.throwIfAborted();return input;}});
