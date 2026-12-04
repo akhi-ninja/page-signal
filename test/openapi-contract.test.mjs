@@ -6,7 +6,7 @@ import {intelligenceApi,intelligencePaths} from '../lib/intelligence-api.mjs';
 const spec=JSON.parse(await readFile(new URL('../web/openapi.json',import.meta.url),'utf8'));
 // Deliberately limited JSON Schema subset. Fail on unsupported keywords rather than silently ignoring constraints.
 function matches(s,v){
- const supported=['$ref','type','properties','required','items','enum','const','anyOf','oneOf','minimum','maximum','minItems','maxItems','minLength','maxLength','pattern','maxProperties','description','additionalProperties'];
+ const supported=['$ref','type','properties','required','items','enum','const','anyOf','oneOf','minimum','maximum','minItems','maxItems','minLength','maxLength','pattern','format','maxProperties','description','additionalProperties'];
  for(const k of Object.keys(s))assert.ok(supported.includes(k),'Unsupported schema keyword: '+k);
  if(s.$ref){assert.ok(s.$ref.startsWith('#/'));const target=s.$ref.slice(2).split('/').reduce((o,k)=>o?.[k.replaceAll('~1','/').replaceAll('~0','~')],spec);assert.ok(target,s.$ref);if(!matches(target,v))return false;}
  const type=v===null?'null':Array.isArray(v)?'array':typeof v;
@@ -21,6 +21,7 @@ function matches(s,v){
   for(const [k,x] of Object.entries(v)){if(Object.hasOwn(s.properties??{},k)){if(!matches(s.properties[k],x))return false;}else if(s.additionalProperties===false)return false;else if(typeof s.additionalProperties==='object'&&!matches(s.additionalProperties,x))return false;}
  }
  if(type==='array'&&((s.minItems!==undefined&&v.length<s.minItems)||(s.maxItems!==undefined&&v.length>s.maxItems)||(s.items&&!v.every(x=>matches(s.items,x)))))return false;
+ if(s.format){assert.equal(s.format,'uri','Unsupported format');if(type==='string'){try{new URL(v);}catch{return false;}}}
  if(type==='string'&&((s.minLength!==undefined&&[...v].length<s.minLength)||(s.maxLength!==undefined&&[...v].length>s.maxLength)||(s.pattern&&!new RegExp(s.pattern).test(v))))return false;
  if(type==='number'&&((s.minimum!==undefined&&v<s.minimum)||(s.maximum!==undefined&&v>s.maximum)))return false;
  return true;
@@ -58,6 +59,8 @@ for(const [route,body] of Object.entries(fixtures))test('OpenAPI contract: '+rou
  }
 });
 test('schema checks reject missing properties and incorrect primitive types',()=>{
+ assert.equal(matches({type:'string',format:'uri'},'not a URI'),false);
+ assert.equal(matches({type:'string',format:'uri'},'https://example.invalid/'),true);
  assert.equal(matches({type:'object',required:['x']},{}),false);
  assert.equal(matches({type:'array',items:{type:'number'}},['42']),false);
  assert.equal(matches({oneOf:[{type:'number'},{type:'integer'}]},42),false);
