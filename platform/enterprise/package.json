@@ -10,7 +10,15 @@
     "./entities": "./entities.mjs",
     "./orchestration": "./orchestration.mjs",
     "./edi": "./edi.mjs",
-    "./events": "./events.mjs"
+    "./events": {
+      "types": "./events.d.mts",
+      "default": "./events.mjs"
+    },
+    "./edi-x12": {
+      "types": "./edi-x12.d.mts",
+      "default": "./edi-x12.mjs"
+    },
+    "./schemas/integration-event.json": "./schemas/integration-event.schema.json"
   },
   "scripts": {
     "test": "node --test"
