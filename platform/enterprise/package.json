@@ -6,7 +6,9 @@
   "exports": {
     ".": "./index.mjs",
     "./contracts": "./contracts.mjs",
-    "./rules": "./rules.mjs"
+    "./rules": "./rules.mjs",
+    "./entities": "./entities.mjs",
+    "./orchestration": "./orchestration.mjs"
   },
   "scripts": {
     "test": "node --test"
