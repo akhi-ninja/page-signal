@@ -18,7 +18,12 @@
       "types": "./edi-x12.d.mts",
       "default": "./edi-x12.mjs"
     },
-    "./schemas/integration-event.json": "./schemas/integration-event.schema.json"
+    "./schemas/integration-event.json": "./schemas/integration-event.schema.json",
+    "./service": {
+      "types": "./service.d.mts",
+      "default": "./service.mjs"
+    },
+    "./openapi.json": "./openapi.json"
   },
   "scripts": {
     "test": "node --test"
