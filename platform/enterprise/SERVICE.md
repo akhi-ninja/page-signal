@@ -1,0 +1,3 @@
+# Enterprise service adapter preview
+
+Framework-neutral Node.js request handler, not a running HTTP server. Mount behind an HTTP adapter with TLS, authentication, rate limits, request streaming limits and tenant controls. Authorization is mandatory and fails closed. The two routes inspect bare retail X12 transactions and validate metadata-only integration events; neither persists nor publishes data. OpenAPI describes the intended HTTP adapter contract. The adapter must enforce JSON content type and map response status/body to HTTP. Never log raw EDI or sensitive identifiers. No existing API routes are changed.
