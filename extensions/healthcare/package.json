@@ -6,7 +6,8 @@
   "exports": {
     ".": "./index.mjs",
     "./administrative": "./administrative.mjs",
-    "./coverage": "./coverage.mjs"
+    "./coverage": "./coverage.mjs",
+    "./claims": "./claims.mjs"
   },
   "scripts": {
     "test": "node --test"
