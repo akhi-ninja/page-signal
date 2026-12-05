@@ -9,7 +9,8 @@
     "./rules": "./rules.mjs",
     "./entities": "./entities.mjs",
     "./orchestration": "./orchestration.mjs",
-    "./edi": "./edi.mjs"
+    "./edi": "./edi.mjs",
+    "./events": "./events.mjs"
   },
   "scripts": {
     "test": "node --test"
