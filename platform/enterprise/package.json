@@ -1,0 +1,17 @@
+{
+  "name": "@pagesignal/enterprise",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./index.mjs",
+    "./contracts": "./contracts.mjs",
+    "./rules": "./rules.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
