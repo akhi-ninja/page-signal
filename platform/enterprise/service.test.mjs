@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createEnterpriseHandler} from './service.mjs';
+const req={method:'POST',path:'/v1/edi/inspect',headers:{},body:JSON.stringify({text:'ST*850*1~BEG*00*NE*PO1~SE*3*1~'})};
+test('authorized request and scope',async()=>{const h=createEnterpriseHandler({authorize:({scope})=>scope==='edi:inspect'});const r=await h(req);assert.equal(r.status,200);assert.equal(r.body.reference,'PO1');});
+test('authorization fails closed',async()=>{for(const authorize of [()=>false,()=>{throw Error('secret')},()=>1])assert.equal((await createEnterpriseHandler({authorize})(req)).status,403);});
+test('limits and invalid requests',async()=>{const h=createEnterpriseHandler({authorize:()=>true,maxBodyBytes:100});assert.equal((await h({...req,body:'x'.repeat(101)})).status,413);assert.equal((await h({...req,body:'null'})).status,400);assert.equal((await h({...req,method:'GET'})).status,405);assert.equal((await h({...req,path:'/unknown'})).status,404);});

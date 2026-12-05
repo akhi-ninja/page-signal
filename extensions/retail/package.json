@@ -6,7 +6,8 @@
   "exports": {
     ".": "./index.mjs",
     "./procurement": "./procurement.mjs",
-    "./inventory": "./inventory.mjs"
+    "./inventory": "./inventory.mjs",
+    "./logistics": "./logistics.mjs"
   },
   "scripts": {
     "test": "node --test"
