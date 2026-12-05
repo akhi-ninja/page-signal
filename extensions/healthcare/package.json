@@ -7,7 +7,8 @@
     ".": "./index.mjs",
     "./administrative": "./administrative.mjs",
     "./coverage": "./coverage.mjs",
-    "./claims": "./claims.mjs"
+    "./claims": "./claims.mjs",
+    "./fhir": "./fhir.mjs"
   },
   "scripts": {
     "test": "node --test"
