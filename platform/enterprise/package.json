@@ -8,7 +8,8 @@
     "./contracts": "./contracts.mjs",
     "./rules": "./rules.mjs",
     "./entities": "./entities.mjs",
-    "./orchestration": "./orchestration.mjs"
+    "./orchestration": "./orchestration.mjs",
+    "./edi": "./edi.mjs"
   },
   "scripts": {
     "test": "node --test"
