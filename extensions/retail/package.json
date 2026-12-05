@@ -5,7 +5,8 @@
   "license": "MIT",
   "exports": {
     ".": "./index.mjs",
-    "./procurement": "./procurement.mjs"
+    "./procurement": "./procurement.mjs",
+    "./inventory": "./inventory.mjs"
   },
   "scripts": {
     "test": "node --test"
