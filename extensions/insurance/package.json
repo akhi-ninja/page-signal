@@ -13,7 +13,8 @@
     "./enrichment": "./enrichment.mjs",
     "./entity-resolution": "./entity-resolution.mjs",
     "./clearance": "./clearance.mjs",
-    "./vehicle": "./vehicle.mjs"
+    "./vehicle": "./vehicle.mjs",
+    "./appetite": "./appetite.mjs"
   },
   "scripts": {
     "test": "node --test"
