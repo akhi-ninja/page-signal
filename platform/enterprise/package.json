@@ -23,7 +23,8 @@
       "types": "./service.d.mts",
       "default": "./service.mjs"
     },
-    "./openapi.json": "./openapi.json"
+    "./openapi.json": "./openapi.json",
+    "./workflow-store": "./workflow-store.mjs"
   },
   "scripts": {
     "test": "node --test"
