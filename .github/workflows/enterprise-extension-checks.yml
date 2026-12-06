@@ -1,0 +1,19 @@
+name: Enterprise extension checks
+on:
+  pull_request:
+  push:
+    branches: [development, main]
+permissions:
+  contents: read
+jobs:
+  extensions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run standalone extension tests
+        run: node --test extensions/insurance/*.test.mjs extensions/healthcare/*.test.mjs extensions/retail/*.test.mjs platform/enterprise/*.test.mjs
+      - name: Run HTTP reference service tests
+        run: node --test reference-apps/enterprise-service/*.test.mjs
