@@ -123,6 +123,12 @@
   ],
   "candidates": [
     {
+      "name": "enterprise",
+      "version": "0.1.0",
+      "title": "PageSignal Enterprise Framework — Developer Preview",
+      "summary": "MIT-licensed source modules for insurance, healthcare and retail; evidence contracts, business rules, entity resolution, EDI and partial FHIR mappings, workflow orchestration, PostgreSQL storage, transactional outbox, retries, dead-letter recovery and a self-hosted reference API. Registry publication and production readiness are not yet verified."
+    },
+    {
       "name": "agents",
       "version": "0.1.0",
       "title": "PageSignal Agents",
