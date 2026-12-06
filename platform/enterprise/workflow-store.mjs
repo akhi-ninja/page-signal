@@ -37,7 +37,11 @@ export function createWorkflowService({repository,resolveDefinition,authorize}){
  const prior=await repository.findEvent(tenantId,eventId);
  if(prior){if(prior.request!==request)throw new WorkflowConflict('Event ID reused');return prior.result;}
  const instance=await repository.get(tenantId,instanceId);
- if(!instance||instance.revision!==expectedRevision)throw new WorkflowConflict('Missing instance or revision mismatch');
+ if(!instance||instance.revision!==expectedRevision){
+ const replay=await repository.findEvent(tenantId,eventId);
+ if(replay){if(replay.request!==request)throw new WorkflowConflict('Event ID reused');return replay.result;}
+ throw new WorkflowConflict('Missing instance or revision mismatch');
+ }
  const definition=await resolveDefinition({tenantId,id:instance.definitionId,version:instance.definitionVersion});
  const result=transitionWorkflow({instance,definition,event,actorId,eventId,occurredAt});
  return repository.commit({tenantId,expectedRevision,request,result});
