@@ -39,6 +39,6 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts
-      - run: node --test platform/enterprise/workflow-postgres.integration.mjs
+      - run: node --test --test-concurrency=1 platform/enterprise/*.integration.mjs
         env:
           ENTERPRISE_TEST_DATABASE_URL: postgresql://enterprise:test-only@localhost:5432/enterprise_test
