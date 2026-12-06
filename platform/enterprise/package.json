@@ -24,7 +24,8 @@
       "default": "./service.mjs"
     },
     "./openapi.json": "./openapi.json",
-    "./workflow-store": "./workflow-store.mjs"
+    "./workflow-store": "./workflow-store.mjs",
+    "./workflow-postgres": "./workflow-postgres.mjs"
   },
   "scripts": {
     "test": "node --test"
