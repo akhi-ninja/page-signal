@@ -26,7 +26,8 @@
     "./openapi.json": "./openapi.json",
     "./workflow-store": "./workflow-store.mjs",
     "./workflow-postgres": "./workflow-postgres.mjs",
-    "./outbox": "./outbox.mjs"
+    "./outbox": "./outbox.mjs",
+    "./outbox-replay": "./outbox-replay.mjs"
   },
   "scripts": {
     "test": "node --test"
