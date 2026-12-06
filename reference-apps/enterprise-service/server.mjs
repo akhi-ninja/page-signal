@@ -1,3 +1,4 @@
+import {serveDocs} from './docs.mjs';
 import {createServer} from 'node:http';
 import {timingSafeEqual} from 'node:crypto';
 import {createEnterpriseHandler} from '../../platform/enterprise/service.mjs';
@@ -11,11 +12,12 @@ const routes=new Map([
  ['/v1/retail/landed-cost',['retail:cost',allocateLandedCost]],
  ['/v1/retail/inventory/transfer',['retail:transfer',proposeWarehouseTransfer]]
 ]);
-export function createReferenceServer({authorize,maxBodyBytes=65536}={}){
+export function createReferenceServer({authorize,maxBodyBytes=65536,enableDocs=false}={}){
  const shared=createEnterpriseHandler({authorize,maxBodyBytes});
  return createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
  const send=(status,body)=>{res.writeHead(status,{'content-type':'application/json','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(JSON.stringify(body));};
  try{
+ if(enableDocs&&serveDocs(req,res))return;
  if(req.method!=='POST'){req.resume();return send(405,{error:'method_not_allowed'});}
  if(!/^application\/json(?:\s*;.*)?$/i.test(req.headers['content-type']??'')){req.resume();return send(415,{error:'unsupported_media_type'});}
  const route=routes.get(req.url);
