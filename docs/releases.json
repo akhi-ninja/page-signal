@@ -126,7 +126,35 @@
       "name": "enterprise",
       "version": "0.1.0",
       "title": "PageSignal Enterprise Framework — Developer Preview",
-      "summary": "MIT-licensed source modules for insurance, healthcare and retail; evidence contracts, business rules, entity resolution, EDI and partial FHIR mappings, workflow orchestration, PostgreSQL storage, transactional outbox, retries, dead-letter recovery and a self-hosted reference API. Registry publication and production readiness are not yet verified."
+      "summary": "MIT-licensed source modules for insurance, healthcare and retail; evidence contracts, business rules, entity resolution, EDI and partial FHIR mappings, workflow orchestration, PostgreSQL storage, transactional outbox, retries, dead-letter recovery and a self-hosted reference API. Insurance v0.1.0 is available on npm. Healthcare and retail registry availability is not yet verified. Shared infrastructure remains a source preview; production readiness is not established.",
+      "status": "Enterprise framework · Developer preview"
+    },
+    {
+      "name": "insurance",
+      "version": "0.1.0",
+      "title": "PageSignal Insurance",
+      "status": "Published on npm · Developer preview",
+      "summary": "Commercial P&C submission preparation, ACORD-oriented mapping, loss runs, entity resolution, clearance and risk review.",
+      "npm": true,
+      "published": true
+    },
+    {
+      "name": "healthcare",
+      "version": "0.1.0",
+      "title": "PageSignal Healthcare",
+      "status": "Source preview · npm status unverified",
+      "summary": "Administrative patient intake, evidence and conflict review; additional source-level coverage and claim workflows.",
+      "npm": true,
+      "published": false
+    },
+    {
+      "name": "retail",
+      "version": "0.1.0",
+      "title": "PageSignal Retail",
+      "status": "Source preview · npm status unverified",
+      "summary": "Purchase order normalization and GTIN validation; additional source-level procurement, inventory and EDI workflows.",
+      "npm": true,
+      "published": false
     },
     {
       "name": "agents",
