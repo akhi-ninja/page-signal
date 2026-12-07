@@ -1,0 +1,75 @@
+name: Industry preview packages
+on:
+  pull_request:
+    paths:
+      - 'extensions/insurance/**'
+      - 'extensions/healthcare/**'
+      - 'extensions/retail/**'
+      - 'test/insurance-*.test.mjs'
+      - '.github/workflows/publish-industry-preview.yml'
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Industry package to publish
+        type: choice
+        options: [insurance, healthcare, retail]
+        required: true
+      publish:
+        description: Publish validated package from main
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: industry-preview-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        package: [insurance, healthcare, retail]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+      - name: Test industry extensions
+        run: node --test extensions/insurance/*.test.mjs extensions/healthcare/*.test.mjs extensions/retail/*.test.mjs test/insurance-*.test.mjs
+      - name: Pack and validate isolated consumer
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          set -eu
+          npm pack "./extensions/$PACKAGE" --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP"/pagesignal-"$PACKAGE"-*.tgz "$RUNNER_TEMP/package.tgz"
+          mkdir "$RUNNER_TEMP/consumer"
+          cd "$RUNNER_TEMP/consumer"
+          npm init -y
+          npm install --ignore-scripts "$RUNNER_TEMP/package.tgz"
+          node --input-type=module -e 'import fs from "node:fs"; const name="@pagesignal/"+process.env.PACKAGE; const m=JSON.parse(fs.readFileSync("node_modules/"+name+"/package.json","utf8")); for(const key of Object.keys(m.exports)){const mod=await import(name+(key==="."?"":key.slice(1))); if(!Object.keys(mod).length) throw Error("Empty export: "+key);}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.package }}-preview
+          path: ${{ runner.temp }}/package.tgz
+  publish:
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.package }}-preview
+      - run: npm publish ./package.tgz --access public --provenance --tag preview

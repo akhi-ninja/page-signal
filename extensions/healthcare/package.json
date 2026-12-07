@@ -15,5 +15,21 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "files": [
+    "*.mjs",
+    "!*.test.mjs",
+    "*.md",
+    "LICENSE",
+    "architecture/*.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/akhi-ninja/page-signal.git",
+    "directory": "extensions/healthcare"
   }
 }
