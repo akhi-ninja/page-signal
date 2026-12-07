@@ -1,0 +1,30 @@
+{
+  "name": "@pagesignal/agents",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs"
+    }
+  },
+  "files": [
+    "index.mjs",
+    "index.d.ts",
+    "README.md",
+    "LICENSE",
+    "document-routing.mjs",
+    "extraction-specialists.mjs",
+    "document-review.mjs",
+    "multi-page.mjs",
+    "targeted-recheck.mjs",
+    "model-router.mjs"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

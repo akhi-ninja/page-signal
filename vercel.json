@@ -24,6 +24,26 @@
   },
   "rewrites": [
     {
+      "source": "/agent-studio",
+      "destination": "/agent-studio.html"
+    },
+    {
+      "source": "/extractor",
+      "destination": "/extractor.html"
+    },
+    {
+      "source": "/buildtrial",
+      "destination": "/buildtrial.html"
+    },
+    {
+      "source": "/package-size",
+      "destination": "/package-size/index.html"
+    },
+    {
+      "source": "/extension-connect",
+      "destination": "/extension-connect.html"
+    },
+    {
       "source": "/api/auth/:path*",
       "destination": "/api/auth"
     },
@@ -34,6 +54,14 @@
     {
       "source": "/releases/",
       "destination": "/releases.html"
+    },
+    {
+      "source": "/sync",
+      "destination": "/sync.html"
+    },
+    {
+      "source": "/sync/",
+      "destination": "/sync.html"
     },
     {
       "source": "/docs",

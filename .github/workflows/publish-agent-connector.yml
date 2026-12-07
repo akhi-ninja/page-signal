@@ -1,0 +1,79 @@
+name: Agents and Connectors packages
+on:
+  pull_request:
+    paths:
+      - 'extensions/agents/**'
+      - 'extensions/connectors/**'
+      - '.github/workflows/publish-agent-connector.yml'
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Package to publish
+        type: choice
+        options: [agents, connectors]
+        required: true
+      publish:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        package: [agents, connectors]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build:packages
+      - run: npm test
+      - run: npm run docs:check && npm run releases:check
+      - name: Validate packed consumer
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          set -eu
+          npm pack "./extensions/$PACKAGE" --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP"/pagesignal-"$PACKAGE"-*.tgz "$RUNNER_TEMP/package.tgz"
+          mkdir "$RUNNER_TEMP/consumer"
+          cd "$RUNNER_TEMP/consumer"
+          npm init -y
+          npm install --ignore-scripts "$RUNNER_TEMP/package.tgz"
+          node --input-type=module -e "const p=await import('@pagesignal/$PACKAGE'); if (typeof p['$([ "$PACKAGE" = agents ] && echo createAgentRegistry || echo createConnectorHub)'] !== 'function') process.exit(1);"
+          if [ "$PACKAGE" = connectors ]; then
+            node --input-type=module -e "for(const sub of ['intelligence','custom','catalog','discovery']) await import('@pagesignal/connectors/'+sub)"
+          fi
+          if [ "$PACKAGE" = agents ]; then
+            npm install --ignore-scripts typescript@5.9.3 @types/node
+            printf '%s\n' "import {createAgentRegistry} from '@pagesignal/agents';" "void createAgentRegistry;" > consumer.mts
+            npx tsc --noEmit --strict --module nodenext consumer.mts
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.package }}-package
+          path: ${{ runner.temp }}/package.tgz
+  publish:
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.package }}-package
+      - run: npm publish ./package.tgz --access public --provenance

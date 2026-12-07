@@ -1,0 +1,3 @@
+# PageSignal Enterprise — experimental developer preview
+
+Standalone MIT package with versioned evidence records, flat field validation and deterministic scalar rules. No network, persistence, dynamic code evaluation or automated business decisions. Rules return matched, not_matched or unknown; missing or mismatched types never imply eligibility. Source excerpts are not independently verified and may contain sensitive data. Caller owns security, access control and review. Existing industry modules are not migrated yet. Run `node --test platform/enterprise/*.test.mjs`. Install from local source; registry publication is not confirmed.

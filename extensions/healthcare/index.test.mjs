@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {preparePatientIntake,createPatientReference} from './index.mjs';
+test('preserves synthetic intake evidence and flags missing fields',()=>{const r=preparePatientIntake([{id:'d',pages:[{page:1,result:{fields:[{label:'MRN',state:'filled',value:'TEST-1',evidence:'MRN TEST-1'}]}}]}]);assert.equal(r.fields.patientId.value,'TEST-1');assert.equal(r.fields.patientId.sources[0].page,1);assert.equal(r.status,'needs_review');assert.equal(r.findings.length,3);});
+test('patient reference is unverified',()=>{assert.equal(createPatientReference({id:'a',identifierSystem:'urn:example',identifierValue:'1'}).status,'unverified');assert.throws(()=>createPatientReference({id:''}));});
