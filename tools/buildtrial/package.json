@@ -1,6 +1,6 @@
 {
   "name": "buildtrial",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Compare Webpack build strategies on your own application or SDK.",
   "type": "module",
   "license": "MIT",
@@ -9,6 +9,7 @@
   },
   "files": [
     "cli.mjs",
+    "build.mjs",
     "trial.mjs",
     "README.md",
     "LICENSE"

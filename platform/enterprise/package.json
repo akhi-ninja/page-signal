@@ -1,0 +1,38 @@
+{
+  "name": "@pagesignal/enterprise",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./index.mjs",
+    "./contracts": "./contracts.mjs",
+    "./rules": "./rules.mjs",
+    "./entities": "./entities.mjs",
+    "./orchestration": "./orchestration.mjs",
+    "./edi": "./edi.mjs",
+    "./events": {
+      "types": "./events.d.mts",
+      "default": "./events.mjs"
+    },
+    "./edi-x12": {
+      "types": "./edi-x12.d.mts",
+      "default": "./edi-x12.mjs"
+    },
+    "./schemas/integration-event.json": "./schemas/integration-event.schema.json",
+    "./service": {
+      "types": "./service.d.mts",
+      "default": "./service.mjs"
+    },
+    "./openapi.json": "./openapi.json",
+    "./workflow-store": "./workflow-store.mjs",
+    "./workflow-postgres": "./workflow-postgres.mjs",
+    "./outbox": "./outbox.mjs",
+    "./outbox-replay": "./outbox-replay.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

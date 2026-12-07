@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.pagesignal.studio/">Open the app</a> ·
+  <a href="https://www.pagesignal.studio/">Explore products</a> ·
   <a href="https://www.pagesignal.studio/docs">Documentation</a> ·
   <a href="https://www.pagesignal.studio/releases">What’s New</a> ·
   <a href="https://www.pagesignal.studio/openapi.json">OpenAPI JSON</a>
@@ -36,7 +36,54 @@ Identify any type of document and turn PDFs and scanned images into document ide
 
 [Guides](https://www.pagesignal.studio/guides) · [PDF to JSON](https://www.pagesignal.studio/guides/pdf-to-json) · [Integrations](https://www.pagesignal.studio/integrations)
 
-[Open the app](https://www.pagesignal.studio/) · [Documentation](https://www.pagesignal.studio/docs) · [What’s New](https://www.pagesignal.studio/releases) · [OpenAPI JSON](https://www.pagesignal.studio/openapi.json) · [Source](https://github.com/akhi-ninja/page-signal)
+[Open the PDF extractor](https://www.pagesignal.studio/extractor) · [Documentation](https://www.pagesignal.studio/docs) · [What’s New](https://www.pagesignal.studio/releases) · [OpenAPI JSON](https://www.pagesignal.studio/openapi.json) · [Source](https://github.com/akhi-ninja/page-signal)
+
+## PageSignal Enterprise
+
+Developer preview 0.1.0: an open-source enterprise AI and domain engineering framework. Combine evidence-aware document intelligence with deterministic business rules, entity resolution, versioned workflows and industry modules. Existing extraction, Sync, Orchestrator, Agents, Connectors and BuildTrial capabilities remain independent.
+
+| Source package | Capabilities |
+| --- | --- |
+| `@pagesignal/enterprise` | Evidence contracts, rules, entity matching, workflow storage, EDI, integration events and outbox dispatcher |
+| `@pagesignal/insurance` | Commercial P&C intake, risk records, appetite screening and clearance |
+| `@pagesignal/healthcare` | Administrative intake, coverage, claim drafts and partial FHIR mappings |
+| `@pagesignal/retail` | Procurement, inventory, transfers and landed cost |
+
+Source packages are MIT-licensed developer previews. Registry publication is not verified; use local source installation from the repository rather than assuming npm availability.
+
+```sh
+git clone https://github.com/akhi-ninja/page-signal.git
+cd page-signal
+npm install --no-save ./platform/enterprise ./extensions/insurance ./extensions/healthcare ./extensions/retail
+```
+
+For durable workflows apply workflow-v1.sql and outbox-v2.sql from platform/enterprise/sql in order to a dedicated development database. Supply a PostgreSQL pool, trusted authorization and immutable definition resolver. The dispatcher uses at-least-once delivery; consumers must deduplicate. Signed webhooks, continuous workers, per-attempt audit and database row-level security remain future work.
+
+[Enterprise source and guides](https://github.com/akhi-ninja/page-signal/tree/development/platform/enterprise)
+
+## PageSignal Insurance
+
+Commercial P&C developer preview: submission evidence, ACORD-oriented mappings, loss runs, enrichment, entity resolution, clearance, vehicle records and appetite screening. Outputs are review candidates, not binding, rating or policy issuance decisions.
+
+[Insurance source and guides](https://github.com/akhi-ninja/page-signal/tree/development/extensions/insurance)
+
+## PageSignal Healthcare
+
+Administrative intake, patient and provider references, coverage, eligibility request drafts, claims and prior authorization drafts. FHIR-shaped mappings are partial and not validated for conformant submission. No clinical decision support, payer adjudication or compliance certification is implied. Use synthetic data for evaluation.
+
+[Healthcare source and guides](https://github.com/akhi-ninja/page-signal/tree/development/extensions/healthcare)
+
+## PageSignal Retail
+
+Purchase order and invoice evidence, procurement reconciliation, inventory movement summaries, expiry-aware allocation, warehouse transfer proposals and landed cost allocation. These modules do not post accounting entries or reserve stock.
+
+[Retail source and guides](https://github.com/akhi-ninja/page-signal/tree/development/extensions/retail)
+
+## Enterprise reference service
+
+The standalone Node HTTP reference service includes scoped authorization, EDI and event validation, insurance appetite, healthcare draft and retail operations endpoints. The optional API explorer and OpenAPI document are available on the self-hosted service when enabled. This is not the hosted extraction API. Production deployments require tenant authentication, TLS, rate limits and operational controls.
+
+[Reference service setup and API examples](https://github.com/akhi-ninja/page-signal/tree/development/reference-apps/enterprise-service)
 
 ## Quick start
 
@@ -485,7 +532,47 @@ Optional same-origin document jobs support encrypted persistent state, per-page 
 
 Targeted crop rechecks remain opt-in and produce proposals requiring human acceptance. Conflicts, uncertain document boundaries and cross-page table joins remain reviewable rather than silently repaired.
 
+## PageSignal Orchestrator
+
+LangGraph-powered server-side document workflows for Node.js 22+. Public developer preview, MIT licensed.
+
+[Documentation](https://www.pagesignal.studio/docs#pagesignal-orchestrator) · [Releases](https://www.pagesignal.studio/releases) · [npm](https://www.npmjs.com/package/@pagesignal/orchestrator)
+
+```bash
+npm install @pagesignal/orchestrator
+```
+
+Supply your own server extraction adapter and rendered page in this integration example.
+
+```js
+import { createPageWorkflow } from '@pagesignal/orchestrator';
+const workflow = createPageWorkflow({
+  page: { image: jpegDataUrl, text: ocrText },
+  extractPage: page => myServerExtractionAdapter(page)
+});
+const state = await workflow.start({ recursionLimit: 16 });
+console.log(state.status, state.result, state.issues);
+```
+
+The application supplies rendered JPEG pages, OCR, credentials, authentication, quotas and storage. Default is one model call; a second requires maxCalls: 2 and an explicit reserveAdditional callback returning true. Optional prepareRecheck is caller-owned. Evidence checks are review hints, not proof of accuracy.
+
+For human approval, provide a caller-owned LangGraph checkpointer and requireApproval: true. Use workflowConfig with authenticated tenantId and unique page/document workflow ID; reuse the same configuration and original page on resume. Authorize each resume server-side. Do not run concurrent invocations on the same thread. Checkpoints contain sensitive extracted results; enforce access controls, encryption, retention and deletion. External tracing is blocked unless explicitly authorized. No database is created by this package.
+
+Migration and deployment:
+
+Existing core, SDK, framework and Sync consumers need no changes. This preview is opt-in and does not replace the hosted server engine. Self-hosted server operators should follow [LangGraph configuration](https://github.com/akhi-ninja/page-signal/blob/main/docs/langgraph.md) and [durable jobs](https://github.com/akhi-ninja/page-signal/blob/main/docs/document-jobs.md) for server configuration and applicable database migrations. Do not enable durable jobs until infrastructure and migrations are ready. No browser imports or provider secrets in client code.
+
 ## PageSignal Sync
+
+<!-- github-readme-header:start -->
+<p align="center"><a href="https://www.pagesignal.studio/sync"><img src="docs/assets/pagesignal-sync-readme-banner.svg" width="1000" alt="PageSignal Sync offline-first workflow"></a></p>
+<p align="center">
+<a href="https://www.npmjs.com/package/@pagesignal/sync"><img src="https://img.shields.io/npm/dw/@pagesignal/sync?label=downloads" alt="Sync weekly downloads"></a>
+<a href="https://npmx.dev/package/@pagesignal/sync"><img src="https://img.shields.io/npm/v/@pagesignal/sync?label=.%2Fnpmx" alt="Sync version"></a>
+<a href="https://github.com/akhi-ninja/page-signal/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/akhi-ninja/page-signal/ci.yml?branch=main&amp;label=tests" alt="Repository tests"></a>
+<a href="pagesignal-sync/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+</p>
+<!-- github-readme-header:end -->
 
 [PageSignal Sync](https://www.pagesignal.studio/sync) is a standalone open-source product for offline-first web apps. It stores records in IndexedDB, lets the app subscribe to changes, and queues edits for a developer-run backend. Enable automatic sync to resume when the browser reconnects, or trigger sync explicitly. It can be used with React, Angular, Vue, or a browser app that uses TypeScript directly.
 
@@ -504,7 +591,7 @@ Open [React](http://localhost:4173/demo/react.html), [Angular](http://localhost:
 Install the public [PageSignal Sync developer preview](https://www.npmjs.com/package/@pagesignal/sync) with:
 
 ```bash
-npm install @pagesignal/sync@next
+npm install @pagesignal/sync@0.1.2
 ```
 
 ```ts
@@ -547,6 +634,84 @@ The controller resumes queued edits on reconnect. If credentials expire, refresh
 
 The reference server uses one shared token for local evaluation. Configure application authentication and record-level authorization before exposing a backend to untrusted users. See the [Sync source and HTTP protocol](https://github.com/akhi-ninja/page-signal/tree/development/pagesignal-sync) for configuration and integration details.
 
+PostgreSQL restore recovery is available in v0.1.2. Update both the client SDK and the self-hosted reference server. When a stale checkpoint is detected, the SDK rebuilds its server cache while retaining queued edits. Acknowledged changes made after the backup require separate database recovery. Follow the [PostgreSQL restore guide](https://www.npmjs.com/package/@pagesignal/sync/v/0.1.2#recover-after-a-postgresql-restore).
+
 ## Standalone orchestration preview
 
 The unpublished `@pagesignal/orchestrator` source preview provides server-side LangGraph page workflows with caller-owned extraction and checkpoint adapters. See [installation, migration and security guidance](extensions/orchestrator/README.md). Existing npm consumers do not need to migrate. Hosted production selects its orchestration engine independently of package versions. Do not treat this source preview as an npm release.
+
+## BuildTrial
+
+![BuildTrial by PageSignal — compare Webpack builds, measure bundle size and verify outputs](web/social/buildtrial.png)
+
+[BuildTrial](https://www.pagesignal.studio/buildtrial) is an open-source Webpack 5 CLI for JavaScript apps and TypeScript libraries. It can produce a deployable build or report how different loaders and minifiers affect your existing build.
+
+### Build for production with v0.2.0
+
+Use Node.js 20 or newer. Run these commands in the directory containing your project's Webpack configuration. Replace the filename and output target with the ones your app supports.
+
+```sh
+npm install -D buildtrial@0.2.0 esbuild-loader@4
+npx buildtrial build --config webpack.config.cjs --target es2020
+```
+
+BuildTrial tries your current configuration, an esbuild loader swap, a minifier swap and both changes together. It chooses the passing candidate with the smallest combined gzipped JavaScript and CSS, including lazy chunks. A tie favors the baseline when eligible. The winner’s complete Webpack output replaces `dist/`, including HTML, images, fonts and declarations your config emits. If every candidate fails, BuildTrial preserves the existing directory.
+
+Add `--verify scripts/check-build.cjs` to test each candidate before selection. The script receives the candidate directory in `process.env.BUILDTRIAL_OUTPUT`; a nonzero exit rejects that build. Use `--strategy loader` to build a single strategy, or `--json` to read the selection in CI. If your deployment also needs a server or files outside Webpack, include your project's usual packaging step.
+
+### Run the React example
+
+Use Node.js 20 or newer. From a terminal, fetch the example source, install its dependencies, and run the included React example:
+
+```sh
+git clone --branch development https://github.com/akhi-ninja/page-signal.git buildtrial-source
+cd buildtrial-source/tools/buildtrial
+npm ci
+cd examples/react-app
+node ../../cli.mjs --config webpack.config.cjs --target es2020 --runs 3 --verify verify.cjs
+```
+
+The four rows report median cold compilation, a second build with no edits, and gzipped initial JavaScript and CSS. The verification script renders the example component and checks the result for each strategy. The chart below shows one Windows run. Measure your own project before changing its configuration.
+
+![BuildTrial benchmark of four Webpack strategies on the React example](web/buildtrial-results.svg)
+
+### Compare strategies without replacing dist
+
+Install [BuildTrial from npm](https://www.npmjs.com/package/buildtrial) in your Webpack project. Replace the configuration filename and esbuild target with values for your project.
+
+```sh
+npm install -D buildtrial esbuild-loader@4
+npx buildtrial --config webpack.prod.cjs --target es2020 --runs 3
+```
+
+Add `--verify scripts/check-build.cjs` to exercise each candidate using its temporary output directory in `process.env.BUILDTRIAL_OUTPUT`. Use `--json` for machine-readable results. BuildTrial flags missing declared entry points and type declarations under the configured output directory. The TypeScript SDK example demonstrates a loader swap that drops the published declarations.
+
+## PageSignal Agents
+
+Experimental Node.js 22+ SDK, version 0.1.0 release candidate. npm publication is pending. Use trusted application-owned agent functions, explicit execution plans, model budgets, field/table specialists, evidence checks and conservative multi-page reconciliation. Hosted Agent Studio is separate from the SDK.
+
+```js
+import { createAgentRegistry, createSupervisor } from '@pagesignal/agents';
+const registry = createAgentRegistry();
+registry.register({name:'inspect', execute:({input})=>input});
+const run = createSupervisor({registry, maxSteps:1});
+console.log(await run({input:'sample', plan:['inspect']}));
+```
+
+[Agent SDK source and integration guide](https://github.com/akhi-ninja/page-signal/tree/main/extensions/agents). Caller owns provider credentials, quotas, authorization and review. No accuracy improvement is claimed.
+
+## PageSignal Connectors
+
+Experimental Node.js 22+ ESM SDK, version 0.1.0 release candidate. npm publication is pending. Supports synthetic connector contracts, explicit mapping, schema validation and deterministic source reconciliation. Custom endpoint simulation does not fetch live URLs. Hosted credential storage and transport are separate features. TypeScript declarations are not included in this candidate.
+
+```js
+import { createConnectorHub } from '@pagesignal/connectors';
+const hub = createConnectorHub([{id:'sample',name:'Sample',category:'demo',synthetic:true,execute:async()=>({fields:[{key:'name',value:'Example',evidence:'Fixture'}]})}]);
+console.log(await hub.test('sample',{synthetic:true}));
+```
+
+[Connector SDK source and integration guide](https://github.com/akhi-ninja/page-signal/tree/main/extensions/connectors).
+
+## Agent Studio
+
+[Open Agent Studio](https://www.pagesignal.studio/agent-studio). Explore synthetic graph scenarios or compare supported live engines on a JPEG or PNG page with an optional transcript. Live execution requires a configured server, verified sign-in and available quota. Review outputs against the source; results are not a validated accuracy benchmark. Shared sign-in returns to the originating product page.

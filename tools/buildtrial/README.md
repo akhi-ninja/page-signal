@@ -1,8 +1,32 @@
 # BuildTrial
 
-Compare Webpack build strategies on your own JavaScript app or TypeScript library. BuildTrial runs the current build, an esbuild loader swap, an esbuild minifier swap, and both together. Each strategy gets its own timing, size measurement and verification result. All analysis runs locally.
+![BuildTrial by PageSignal — compare Webpack builds, measure bundle size and verify outputs](https://raw.githubusercontent.com/akhi-ninja/page-signal/b5ef9621cc11b59df9597391b456f49cee044e67/web/social/buildtrial.png)
 
-## Try the prototype
+BuildTrial is an open-source Webpack 5 CLI for JavaScript apps and TypeScript libraries. Benchmark your existing configuration against esbuild loader and minifier alternatives, or build the smallest passing candidate into `dist/`.
+
+## Install
+
+From your Webpack project, with Node.js 20 or later:
+
+```sh
+npm install -D buildtrial@0.2.0 esbuild-loader@4
+```
+
+## Produce a deployable build
+
+Choose a target that matches your supported browsers or Node version. You may omit `--config` when the project has exactly one standard Webpack configuration file.
+
+```sh
+npx buildtrial build --config webpack.config.cjs --target es2020
+```
+
+BuildTrial compiles each eligible strategy in production mode and saves the smallest passing candidate to the project’s **dist/** directory. Size is the sum of the individually gzipped JavaScript and CSS assets, including lazy chunks. Ties favor the first eligible strategy, starting with the baseline. A smaller result is project-dependent. Files are emitted in their normal Webpack formats. The published directory includes all Webpack output, including HTML, images, fonts and declarations when your configuration emits them.
+
+Use `--verify scripts/check-build.cjs` for project-specific runtime checks. BuildTrial always checks compilation and declared package entry points under dist. A successful run replaces the previous dist tree, removing stale files. If all candidate builds fail, BuildTrial keeps the previous dist tree. Custom build plugins or verification scripts that write directly to the filesystem have their usual side effects. Projects that deploy a server or additional files outside Webpack still need their normal packaging steps.
+
+To build just one strategy, add `--strategy baseline`, `loader`, `minifier` or `both`. The original CLI invocation without the build subcommand continues to produce a comparison report.
+
+## Test from source
 
 Requires Node.js 20 or newer and a project using Webpack 5. From the BuildTrial source directory, run:
 
@@ -15,7 +39,7 @@ npm pack
 From the project you want to measure, install the tarball and the trial loader. Use the path to the tarball you just built.
 
 ```sh
-npm install -D /path/to/buildtrial-0.1.0.tgz esbuild-loader@4
+npm install -D /path/to/buildtrial-0.2.0.tgz esbuild-loader@4
 npx buildtrial --config webpack.config.cjs --target es2020 --runs 3
 ```
 

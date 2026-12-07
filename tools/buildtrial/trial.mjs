@@ -6,7 +6,7 @@ import { Volume, createFsFromVolume } from 'memfs';
 import { gzipSync } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 
-const [report, strategy, configFile, target, verify] = process.argv.slice(2);
+const [report, strategy, configFile, target, verify, command] = process.argv.slice(2);
 const project = createRequire(path.resolve('package.json'));
 const notes = new Set();
 
@@ -38,7 +38,7 @@ async function trial() {
   const manifest = project('./package.json');
   const output = report + '.out';
   const imported = (await import(pathToFileURL(path.resolve(configFile)))).default;
-  const base = await (typeof imported === 'function' ? imported({ WEBPACK_BUILD: true }, { mode: 'production' }) : imported);
+  const base = await (typeof imported === 'function' ? imported({ WEBPACK_BUILD: true, WEBPACK_BUNDLE: true }, { mode: 'production' }) : imported);
   if (!base || Array.isArray(base)) throw Error('Provide one Webpack configuration per trial.');
   const tsConfig = path.resolve('tsconfig.json');
   if (existsSync(tsConfig)) {
@@ -52,7 +52,7 @@ async function trial() {
     }
   }
   const config = { ...base, mode: base.mode || 'production', cache: { type: 'memory' },
-    output: { ...base.output, clean: false } };
+    output: { ...base.output, ...(command === 'build' && { path: path.resolve('dist') }), clean: false } };
   if (config.mode !== 'production') throw Error('Use a production configuration for comparable minifier trials.');
   if (strategy === 'loader' || strategy === 'both') {
     const counter = { count: 0 };
@@ -77,7 +77,7 @@ async function trial() {
     return { ms, stats };
   }
   let cold, warm;
-  try { cold = await run(); warm = await run(); }
+  try { cold = await run(); warm = command === 'build' ? cold : await run(); }
   finally { await new Promise((resolve, reject) => compiler.close(error => error ? reject(error) : resolve())); }
   // A warm compilation may reuse declarations emitted only by the cold build.
   function copyOutput(directory) {
@@ -112,6 +112,13 @@ async function trial() {
     if (result.status !== 0) throw Error('Project verification failed for ' + strategy);
     checks.push('verification script passed');
   } else checks.push('tests and type checks skipped');
+  if (command === 'build') {
+    let assetGzipBytes = 0;
+    for (const { name } of cold.stats.compilation.getAssets()) {
+      if (/\.(?:[cm]?js|css)$/i.test(name)) assetGzipBytes += gzipSync(readFileSync(path.join(output, name))).length;
+    }
+    return { assetGzipBytes, checks, notes: [...notes] };
+  }
   return { coldMs: cold.ms, warmMs: warm.ms, entryGzipBytes, checks, notes: [...notes] };
 }
 

@@ -1,0 +1,18 @@
+{
+  "name": "@pagesignal/retail",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./index.mjs",
+    "./procurement": "./procurement.mjs",
+    "./inventory": "./inventory.mjs",
+    "./logistics": "./logistics.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

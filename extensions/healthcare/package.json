@@ -1,0 +1,19 @@
+{
+  "name": "@pagesignal/healthcare",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./index.mjs",
+    "./administrative": "./administrative.mjs",
+    "./coverage": "./coverage.mjs",
+    "./claims": "./claims.mjs",
+    "./fhir": "./fhir.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

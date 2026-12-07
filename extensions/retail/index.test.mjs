@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {preparePurchaseOrder,createProduct} from './index.mjs';
+test('conflicting PO numbers remain unresolved',()=>{const r=preparePurchaseOrder([{id:'d',pages:[{page:1,result:{fields:['A','B'].map(value=>({label:'PO number',state:'filled',value,evidence:value}))}}]}]);assert.equal(r.fields.purchaseOrderNumber.value,null);assert.equal(r.findings[0].reason,'conflict');});
+test('GTIN preserves leading zero and checks digit',()=>{assert.equal(createProduct({sku:'A',name:'Example',gtin:'00012345600012'}).gtin,'00012345600012');assert.throws(()=>createProduct({sku:'A',name:'Example',gtin:'00012345600013'}));});

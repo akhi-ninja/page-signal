@@ -1,8 +1,79 @@
 {
-  "2.0.0": {"date":"2026-11-19","title":"Native components. A shared foundation.","summary":"Bring document workflows directly into Angular, Vue and React applications, with a shared browser-safe workspace controller.","kind":"major","breaking":true,"packages":["core","sdk","react","angular","vue"],"github":true},
-  "1.1.1": {"date":"2026-11-19","title":"From extraction to answers.","summary":"Find specific fields, ask document questions and review structured results alongside the source. Includes the expanded hosted workspace.","kind":"improvement","breaking":false,"packages":["core","sdk","react"],"github":true},
-  "0.1.0": {"date":"2026-11-17","title":"The first building blocks.","summary":"The initial public npm release introduced the core extraction library, service SDK and React workspace embed.","kind":"initial","breaking":false,"packages":["core","sdk","react"],"github":false},
+  "buildtrial": [
+    {
+      "version": "0.2.0",
+      "title": "Build deployable assets in dist/",
+      "summary": "Select the smallest passing production build by gzipped JavaScript and CSS size, including lazy chunks. Keep all emitted assets and preserve the previous dist directory if every candidate fails."
+    },
+    {
+      "version": "0.1.0",
+      "title": "Compare four production build strategies",
+      "summary": "Measure cold and warm compilation and compressed entry size. Run a project verifier and flag missing SDK artifacts before adopting a loader or minifier change."
+    }
+  ],
+  "2.0.0": {
+    "date": "2026-11-19",
+    "title": "Native components. A shared foundation.",
+    "summary": "Bring document workflows directly into Angular, Vue and React applications, with a shared browser-safe workspace controller.",
+    "kind": "major",
+    "breaking": true,
+    "packages": [
+      "core",
+      "sdk",
+      "react",
+      "angular",
+      "vue"
+    ],
+    "github": true
+  },
+  "1.1.1": {
+    "date": "2026-11-19",
+    "title": "From extraction to answers.",
+    "summary": "Find specific fields, ask document questions and review structured results alongside the source. Includes the expanded hosted workspace.",
+    "kind": "improvement",
+    "breaking": false,
+    "packages": [
+      "core",
+      "sdk",
+      "react"
+    ],
+    "github": true
+  },
+  "0.1.0": {
+    "date": "2026-11-17",
+    "title": "The first building blocks.",
+    "summary": "The initial public npm release introduced the core extraction library, service SDK and React workspace embed.",
+    "kind": "initial",
+    "breaking": false,
+    "packages": [
+      "core",
+      "sdk",
+      "react"
+    ],
+    "github": false
+  },
   "sync": [
+    {
+      "version": "0.1.2",
+      "date": "2026-11-26",
+      "title": "Recover sync after a database restore",
+      "summary": "The developer preview now detects stale checkpoints and rebuilds the local server cache after a PostgreSQL restore.",
+      "notes": [
+        "Preserve queued edits and conflict drafts while replaying the restored change feed.",
+        "Surface edits based on revisions missing from the backup as conflicts.",
+        "Upgrade both the client SDK and self-hosted reference server to use restore recovery."
+      ]
+    },
+    {
+      "version": "0.1.1",
+      "date": "2026-11-25",
+      "title": "A refreshed npm listing",
+      "summary": "A documentation-only update to the PageSignal Sync developer preview.",
+      "notes": [
+        "Add the PageSignal Sync cover to the npm README.",
+        "Update the README installation instructions for the public package."
+      ]
+    },
     {
       "version": "0.1.0",
       "date": "2026-11-25",
@@ -13,6 +84,61 @@
         "Resume queued writes on reconnect and recover from conflicting edits.",
         "Run the React, Angular and Vue inventory examples with an optional Node.js and PostgreSQL sync server."
       ]
+    }
+  ],
+  "orchestrator": [
+    {
+      "version": "0.1.1",
+      "date": "2026-11-26",
+      "title": "PageSignal Orchestrator — documentation update",
+      "summary": "Public npm installation instructions and corrected integration documentation for the standalone LangGraph workflow SDK.",
+      "notes": [
+        "Corrected outdated unpublished-preview wording and clarified the caller-owned extraction adapter.",
+        "No runtime changes or migration required."
+      ]
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-11-26",
+      "title": "PageSignal Orchestrator — public developer preview",
+      "summary": "Standalone LangGraph workflows for server-side document extraction, evidence review, conditional rechecks and human approval.",
+      "notes": [
+        "Node.js 22+ ESM package with TypeScript declarations.",
+        "Caller-owned extraction, quota reservation and checkpoint adapters.",
+        "Existing SDK and Sync users need no migration. Self-hosted server configuration is independent."
+      ]
+    }
+  ],
+  "platformUpdates": [
+    {
+      "id": "agent-studio",
+      "date": "2026-11-30",
+      "title": "Agent Studio and shared platform authentication",
+      "summary": "Compare supported live extraction engines or explore synthetic agent workflows. Shared sign-in returns to the originating product.",
+      "notes": [
+        "Live execution requires verified sign-in, configured provider and quota.",
+        "No change to existing npm package versions."
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "name": "enterprise",
+      "version": "0.1.0",
+      "title": "PageSignal Enterprise Framework — Developer Preview",
+      "summary": "MIT-licensed source modules for insurance, healthcare and retail; evidence contracts, business rules, entity resolution, EDI and partial FHIR mappings, workflow orchestration, PostgreSQL storage, transactional outbox, retries, dead-letter recovery and a self-hosted reference API. Registry publication and production readiness are not yet verified."
+    },
+    {
+      "name": "agents",
+      "version": "0.1.0",
+      "title": "PageSignal Agents",
+      "summary": "Bounded agent execution, model routing and evidence-aware document specialists."
+    },
+    {
+      "name": "connectors",
+      "version": "0.1.0",
+      "title": "PageSignal Connectors",
+      "summary": "Synthetic connector execution, mapping and deterministic reconciliation."
     }
   ]
 }

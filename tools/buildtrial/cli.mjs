@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { build } from './build.mjs';
 import { parseArgs } from 'node:util';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
@@ -7,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const help = `BuildTrial — compare Webpack builds
 Usage: buildtrial --config webpack.config.cjs --target es2020 [--runs 3] [--verify check-build.mjs] [--json]
+       buildtrial build [--config webpack.config.cjs] --target es2020 [--strategy auto|baseline|loader|minifier|both] [--verify check-build.mjs]
 --target   esbuild output target matching your existing browser or Node target
 --verify   Node script run for each trial with BUILDTRIAL_OUTPUT set to its output directory
 --runs     Repetitions per strategy, from 1 through 20
@@ -21,8 +23,19 @@ function median(values) {
 function main() {
   const options = { config: { type: 'string' }, target: { type: 'string' }, verify: { type: 'string' },
     runs: { type: 'string', default: '3' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } };
-  const { values } = parseArgs({ options });
+  const args = process.argv.slice(2);
+  const production = args[0] === 'build';
+  if (production) {
+    args.shift();
+    delete options.runs;
+    options.strategy = { type: 'string' };
+  }
+  const { values } = parseArgs({ args, options });
   if (values.help) { console.log(help); return; }
+  if (production) {
+    if (!values.target) throw Error(help);
+    return build(values);
+  }
   const runs = Number(values.runs);
   if (!values.config || !values.target || !Number.isInteger(runs) || runs < 1 || runs > 20) throw Error(help);
   const strategies = ['baseline', 'loader', 'minifier', 'both'];
