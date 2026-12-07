@@ -14,7 +14,8 @@
     "./entity-resolution": "./entity-resolution.mjs",
     "./clearance": "./clearance.mjs",
     "./vehicle": "./vehicle.mjs",
-    "./appetite": "./appetite.mjs"
+    "./appetite": "./appetite.mjs",
+    "./unified": "./unified.mjs"
   },
   "scripts": {
     "test": "node --test"
