@@ -18,6 +18,10 @@ on:
         description: Publish validated package from main
         type: boolean
         default: false
+      initial_publish:
+        description: Use temporary NPM_TOKEN for first publication only
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -72,4 +76,17 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: ${{ inputs.package }}-preview
-      - run: npm publish ./package.tgz --access public --provenance --tag preview
+      - name: Initial publication using temporary token
+        if: inputs.initial_publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -eu
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::error::NPM_TOKEN repository secret is required for initial publication"
+            exit 1
+          fi
+          npm publish ./package.tgz --access public --provenance --tag preview
+      - name: Publish using trusted publishing
+        if: "!inputs.initial_publish"
+        run: npm publish ./package.tgz --access public --provenance --tag preview

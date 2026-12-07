@@ -9,3 +9,7 @@ Run the Industry preview packages workflow on main with publish disabled first. 
 After a successful publication, verify the registry version, provenance and installation using `npm install @pagesignal/insurance@preview` (or healthcare or retail). Do not announce registry availability until verified. Never reuse an already published version; increment it through a reviewed PR if needed.
 
 Existing core and agent publishing workflows are unchanged.
+
+## First publication
+
+If the package does not exist, create a short-lived granular npm token with write access to the @pagesignal scope and permission to publish non-interactively under the account's current npm policy. Store it as the repository Actions secret NPM_TOKEN. Dispatch from main with publish and initial_publish enabled. The secret is exposed only to the initial publication step, never to validation or pull requests. Once all initial publications succeed, configure trusted publishing for each package, revoke the temporary token and delete the secret. Leave initial_publish disabled for future releases. If token publishing is prohibited by npm policy, use an authorized interactive first publication instead.
