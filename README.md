@@ -38,6 +38,53 @@ Identify any type of document and turn PDFs and scanned images into document ide
 
 [Open the PDF extractor](https://www.pagesignal.studio/extractor) · [Documentation](https://www.pagesignal.studio/docs) · [What’s New](https://www.pagesignal.studio/releases) · [OpenAPI JSON](https://www.pagesignal.studio/openapi.json) · [Source](https://github.com/akhi-ninja/page-signal)
 
+## PageSignal Enterprise
+
+Developer preview 0.1.0: an open-source enterprise AI and domain engineering framework. Combine evidence-aware document intelligence with deterministic business rules, entity resolution, versioned workflows and industry modules. Existing extraction, Sync, Orchestrator, Agents, Connectors and BuildTrial capabilities remain independent.
+
+| Source package | Capabilities |
+| --- | --- |
+| `@pagesignal/enterprise` | Evidence contracts, rules, entity matching, workflow storage, EDI, integration events and outbox dispatcher |
+| `@pagesignal/insurance` | Commercial P&C intake, risk records, appetite screening and clearance |
+| `@pagesignal/healthcare` | Administrative intake, coverage, claim drafts and partial FHIR mappings |
+| `@pagesignal/retail` | Procurement, inventory, transfers and landed cost |
+
+Source packages are MIT-licensed developer previews. Registry publication is not verified; use local source installation from the repository rather than assuming npm availability.
+
+```sh
+git clone https://github.com/akhi-ninja/page-signal.git
+cd page-signal
+npm install --no-save ./platform/enterprise ./extensions/insurance ./extensions/healthcare ./extensions/retail
+```
+
+For durable workflows apply workflow-v1.sql and outbox-v2.sql from platform/enterprise/sql in order to a dedicated development database. Supply a PostgreSQL pool, trusted authorization and immutable definition resolver. The dispatcher uses at-least-once delivery; consumers must deduplicate. Signed webhooks, continuous workers, per-attempt audit and database row-level security remain future work.
+
+[Enterprise source and guides](https://github.com/akhi-ninja/page-signal/tree/development/platform/enterprise)
+
+## PageSignal Insurance
+
+Commercial P&C developer preview: submission evidence, ACORD-oriented mappings, loss runs, enrichment, entity resolution, clearance, vehicle records and appetite screening. Outputs are review candidates, not binding, rating or policy issuance decisions.
+
+[Insurance source and guides](https://github.com/akhi-ninja/page-signal/tree/development/extensions/insurance)
+
+## PageSignal Healthcare
+
+Administrative intake, patient and provider references, coverage, eligibility request drafts, claims and prior authorization drafts. FHIR-shaped mappings are partial and not validated for conformant submission. No clinical decision support, payer adjudication or compliance certification is implied. Use synthetic data for evaluation.
+
+[Healthcare source and guides](https://github.com/akhi-ninja/page-signal/tree/development/extensions/healthcare)
+
+## PageSignal Retail
+
+Purchase order and invoice evidence, procurement reconciliation, inventory movement summaries, expiry-aware allocation, warehouse transfer proposals and landed cost allocation. These modules do not post accounting entries or reserve stock.
+
+[Retail source and guides](https://github.com/akhi-ninja/page-signal/tree/development/extensions/retail)
+
+## Enterprise reference service
+
+The standalone Node HTTP reference service includes scoped authorization, EDI and event validation, insurance appetite, healthcare draft and retail operations endpoints. The optional API explorer and OpenAPI document are available on the self-hosted service when enabled. This is not the hosted extraction API. Production deployments require tenant authentication, TLS, rate limits and operational controls.
+
+[Reference service setup and API examples](https://github.com/akhi-ninja/page-signal/tree/development/reference-apps/enterprise-service)
+
 ## Quick start
 
 The hosted workspace requires GitHub or configured LinkedIn sign-in before uploads, samples, local OCR, AI extraction, or document questions. LinkedIn uses OpenID Connect and appears when its credentials are configured. Email sign-in remains reserved for a later phase. GitHub and LinkedIn automatically use the same existing account when the incoming provider confirms the same verified email and the existing PageSignal email is also verified. Account ID, existing data and allowance are preserved. Missing or unverified email claims cannot link accounts; use your original provider or verify the email first. Account also offers an explicit Connect LinkedIn option. Sign in before uploading when using a social provider, because social sign-in reloads the tab.
