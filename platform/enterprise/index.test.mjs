@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createEvidence,validateFields,evaluateRules} from './index.mjs';
+test('evidence retains source and rejects invalid page',()=>{assert.equal(createEvidence({documentId:'D',page:1,label:'Name',value:'Synthetic'}).excerpt,null);assert.throws(()=>createEvidence({documentId:'D',page:0,label:'Name',value:'Synthetic'}));});
+test('validation preserves zero and false',()=>{assert.deepEqual(validateFields({count:0,active:false},[{key:'count',type:'integer',required:true},{key:'active',type:'boolean',required:true}]).findings,[]);});
+test('missing and wrong types',()=>{assert.deepEqual(validateFields({count:'1'},[{key:'count',type:'integer',required:true},{key:'name',type:'string',required:true}]).findings,[{key:'count',reason:'invalid_type'},{key:'name',reason:'missing'}]);});
+test('rules distinguish missing and false',()=>{const rules=[{id:'a',field:'count',operator:'gte',value:10},{id:'b',field:'missing',operator:'neq',value:0}];assert.deepEqual(evaluateRules({count:9},rules).results,[{id:'a',outcome:'not_matched'},{id:'b',outcome:'unknown'}]);});
+test('rules reject duplicate ids and unsupported operators',()=>{const r={id:'a',field:'x',operator:'eq',value:1};assert.throws(()=>evaluateRules({},[r,r]));assert.throws(()=>evaluateRules({},[{...r,operator:'eval'}]));});
