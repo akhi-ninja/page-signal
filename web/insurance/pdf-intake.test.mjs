@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {reviewPages,samplePdf} from './pdf-intake.mjs';
+test('label mapping preserves evidence',()=>{const r=reviewPages([['Named insured: Example LLC','Effective date: 2027-01-01','Business description: Retail','Property address: Example Road']]);assert.equal(r.findings.length,0);assert.equal(r.fields.namedInsured.sources[0].page,1);assert.equal(reviewPages([[]]).findings.length,4)});
+test('sample PDF header and xref',()=>{const s=new TextDecoder().decode(samplePdf());assert.ok(s.startsWith('%PDF-1.4'));const offset=Number(s.match(/startxref\n(\d+)/)[1]);assert.equal(s.slice(offset,offset+4),'xref')});
