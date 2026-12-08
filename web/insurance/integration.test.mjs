@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {runIntegration} from './integration.mjs';
+for(const [scenario,ack,status] of [['complete',true,'preview_ready'],['complete',false,'awaiting_review'],['missing',true,'blocked'],['conflict',true,'blocked'],['unavailable',true,'blocked']])test(scenario+' '+ack,async()=>{const r=await runIntegration(scenario,ack);assert.equal(r.status,status);assert.equal(Boolean(r.payload),status==='preview_ready');if(r.payload)assert.equal(r.payload.simulation,true)});
