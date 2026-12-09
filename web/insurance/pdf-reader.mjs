@@ -1,0 +1,6 @@
+export async function readPdf(bytes,{load=()=>import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs')}={}){
+ if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>5*1024*1024)throw Error('Choose a PDF under 5 MB');
+ const pdf=await load();pdf.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+ const task=pdf.getDocument({data:bytes.slice(),isEvalSupported:false});let timer;
+ try{return await Promise.race([(async()=>{const doc=await task.promise;if(doc.numPages>10)throw Error('Maximum 10 pages');const pages=[];let total=0;for(let i=1;i<=doc.numPages;i++){const page=await doc.getPage(i),text=await page.getTextContent();let line='',lines=[];for(const item of text.items){if(typeof item.str!=='string')continue;total+=item.str.length;if(total>100000)throw Error('Text limit exceeded');line+=item.str;if(item.hasEOL){lines.push(line);line=''}else line+=' '}if(line.trim())lines.push(line);pages.push(lines)}if(!pages.some(p=>p.some(l=>l.trim())))throw Error('No text layer; OCR is not supported');return pages})(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('PDF processing timed out')),20000)})])}finally{clearTimeout(timer);await task.destroy().catch(()=>{})}
+}

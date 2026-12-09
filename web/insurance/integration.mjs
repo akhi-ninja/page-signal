@@ -10,7 +10,7 @@ export async function runIntegration(scenario='complete',acknowledged=false,subm
  const labels={named_insured:'Named insured',property_address:'Property address'};
  const fields=mapped.filter(f=>f.status==='candidate').map(f=>({label:labels[f.canonicalKey],value:f.value,state:'filled',evidence:f.evidence}));
  const broker=submission?.fields??[{label:'Named insured',value:'Harbor Distribution LLC',state:'filled',evidence:'Synthetic broker application'},{label:'Effective date',value:'2027-01-01',state:'filled',evidence:'Synthetic broker application'},{label:'Business description',value:'Wholesale distribution',state:'filled',evidence:'Synthetic broker application'}];
- const review=prepareCommercialSubmission({id:submission?.id??'DEMO-1042',lineOfBusiness:'commercial-property',documents:[{id:'Broker application',pages:[{page:1,result:{fields:broker}}]},{id:'Synthetic registry',pages:[{page:1,result:{fields}}]}]});
+ const review=prepareCommercialSubmission({id:submission?.id??'DEMO-1042',lineOfBusiness:'commercial-property',documents:[{id:'Broker application',pages:submission?.pages??[{page:1,result:{fields:broker}}]},{id:'Synthetic registry',pages:[{page:1,result:{fields}}]}]});
  const blocked=connector.status!=='candidate'||mapped.some(f=>f.status==='missing')||review.findings.length>0;record('Insurance validation',blocked?'blocked':'completed');
  const payload=!blocked&&acknowledged?{simulation:true,target:'Proposed PolicyCenter adapter',schema:'pagesignal-demo-v1',eventId:review.id+'-review',submissionId:review.id,fields:Object.fromEntries(Object.entries(review.fields).map(([k,v])=>[k,v.value])),evidence:review.evidence,status:'needs_review'}:null;
  record('Handoff preview',payload?'prepared_locally':blocked?'blocked':'awaiting_review');
