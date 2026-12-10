@@ -12,7 +12,7 @@ const routes=new Map([
  ['/v1/retail/landed-cost',['retail:cost',allocateLandedCost]],
  ['/v1/retail/inventory/transfer',['retail:transfer',proposeWarehouseTransfer]]
 ]);
-export function createReferenceServer({authorize,maxBodyBytes=65536,enableDocs=false,insuranceWorkflow=null}={}){
+export function createReferenceServer({authorize,maxBodyBytes=65536,enableDocs=false,insuranceWorkflow=null,outboxOperations=null}={}){
  const shared=createEnterpriseHandler({authorize,maxBodyBytes});
  return createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
  const send=(status,body)=>{res.writeHead(status,{'content-type':'application/json','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(JSON.stringify(body));};
@@ -21,11 +21,13 @@ export function createReferenceServer({authorize,maxBodyBytes=65536,enableDocs=f
  if(req.method!=='POST'){req.resume();return send(405,{error:'method_not_allowed'});}
  if(!/^application\/json(?:\s*;.*)?$/i.test(req.headers['content-type']??'')){req.resume();return send(415,{error:'unsupported_media_type'});}
  const workflow=req.url==='/v1/insurance/workflow'&&insuranceWorkflow;
- const route=workflow?['insurance:workflow']:routes.get(req.url);
+ const outbox=req.url==='/v1/insurance/outbox'&&outboxOperations;
+ const route=outbox?['insurance:outbox']:workflow?['insurance:workflow']:routes.get(req.url);
  if(route){let allowed=false;try{allowed=await authorize({headers:req.headers,scope:route[0]})===true;}catch{}if(!allowed){req.resume();return send(403,{error:'forbidden'});}}
  const chunks=[];let size=0;
  for await(const chunk of req){size+=chunk.length;if(size>maxBodyBytes){send(413,{error:'body_too_large'});return;}chunks.push(chunk);}
  const body=Buffer.concat(chunks).toString('utf8');
+ if(outbox){let input;try{input=JSON.parse(body)}catch{return send(400,{error:'invalid_input'})}const result=await outboxOperations(input);return send(result.status,result.body);}
  if(workflow){let input;try{input=JSON.parse(body)}catch{return send(400,{error:'invalid_input'})}const result=await insuranceWorkflow(input);return send(result.status,result.body);}
  if(!route){const result=await shared({method:req.method,path:req.url,headers:req.headers,body});return send(result.status,result.body);}
  try{const input=JSON.parse(body);if(!input||typeof input!=='object'||Array.isArray(input))throw new TypeError();return send(200,route[1](input));}catch{return send(400,{error:'invalid_input'});}
