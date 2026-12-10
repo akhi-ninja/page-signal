@@ -111,6 +111,17 @@
   ],
   "platformUpdates": [
     {
+      "id": "enterprise-insurance-demo",
+      "date": "2026-12-10",
+      "title": "Enterprise insurance intelligence demonstration",
+      "summary": "Source preview of evidence-backed submission review, optional authenticated agents, synthetic connector enrichment and review-gated handoff, with a separate private PostgreSQL operations reference service.",
+      "notes": [
+        "Local PDF text intake and deterministic conflict detection; optional AI requires configured authentication and quota.",
+        "Private reference service supports checkpoint recovery, simulated delivery, retries and operator audit records.",
+        "No actual Guidewire transport, production certification or new npm release is claimed."
+      ]
+    },
+    {
       "id": "agent-studio",
       "date": "2026-11-30",
       "title": "Agent Studio and shared platform authentication",
