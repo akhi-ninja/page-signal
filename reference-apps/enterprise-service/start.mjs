@@ -14,6 +14,7 @@ if(process.env.PAGESIGNAL_INSURANCE_WORKFLOW==='true'){
  if(process.env.PAGESIGNAL_OUTBOX_SIMULATION==='true'){
  if(process.env.PAGESIGNAL_WORKFLOW_DATABASE_URL!==process.env.PAGESIGNAL_OUTBOX_DEMO_DATABASE_URL)throw Error('Explicit dedicated demo database confirmation required');
  await pool.query('SELECT attempts,dead_at,lease_token FROM enterprise_workflow_outbox LIMIT 1');
+ await pool.query('SELECT audit_id FROM enterprise_operator_audit LIMIT 1');
  const {createOutboxOperations}=await import('./outbox-operations.mjs');
  outboxOperations=createOutboxOperations({pool,tenantId:process.env.PAGESIGNAL_WORKFLOW_TENANT,actorId:process.env.PAGESIGNAL_WORKFLOW_ACTOR});
  }
