@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {verifiedPages,extractInsurance} from './ai-intake.mjs';
+test('reject unsupported AI values and preserve page',()=>{const source={page:2,excerpt:'Named insured: Harbor LLC'};const r=verifiedPages([{label:'Named insured',value:'Harbor LLC',source},{label:'Named insured',value:'Invented',source}],[{page:2,text:source.excerpt}]);assert.equal(r[0].page,2);assert.equal(r[0].result.fields.length,1)});
+test('reports quota errors',async()=>{await assert.rejects(extractInsurance([{page:1,text:'sample'}],{fetcher:async(url,options)=>{assert.equal(url,'/api/ai/extract');assert.equal(options.credentials,'same-origin');return Response.json({error:'Quota exceeded'},{status:429})}}),/Quota exceeded/)});
