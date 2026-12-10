@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {runJourney,sampleLines} from './enterprise.mjs';
+const candidate=value=>[{page:1,result:{fields:[{label:'Named insured',value,state:'filled',evidence:'Named insured: '+value}]}}];
+test('agent provenance survives review and export',async()=>{const a=await runJourney(sampleLines,'complete',false,[],candidate('Harbor Distribution LLC'));assert.equal(a.payload,null);const b=await runJourney(sampleLines,'complete',true,[],candidate('Harbor Distribution LLC'));assert.equal(b.status,'preview_ready');assert.ok(b.payload.evidence.namedInsured.some(s=>s.documentId==='Live agent candidates'))});
+test('conflicting agent candidate blocks handoff',async()=>{const r=await runJourney(sampleLines,'complete',true,[],candidate('Harbor Logistics LLC'));assert.equal(r.payload,null);assert.equal(r.status,'blocked')});
