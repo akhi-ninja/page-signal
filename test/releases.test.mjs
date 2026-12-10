@@ -66,8 +66,7 @@ test('candidate cards do not advertise unpublished npm packages',()=>{
  for(const candidate of metadata.candidates??[]){
   const card=dom.window.document.getElementById(candidate.name+'-candidate');
   assert.ok(card);
-  assert.match(card.textContent,/npm pending/);
-  assert.equal(card.querySelectorAll('a[href*="npmjs.com"]').length,0);
+  if(candidate.published===true){assert.match(card.textContent,/Published on npm/);assert.ok(card.querySelector('a[href*="npmjs.com/package/@pagesignal/'+candidate.name+'"]'));}else{assert.equal(card.querySelectorAll('a[href*="npmjs.com"]').length,0);assert.ok(card.textContent.includes(candidate.status??'npm pending'));}
   assert.ok(card.querySelector('a[href="/docs#pagesignal-'+candidate.name+'"]'));
  }
  for(const update of metadata.platformUpdates??[]) assert.ok(dom.window.document.getElementById('platform-'+update.id));

@@ -13,7 +13,7 @@ test('insurance handoff survives pool restart, replay and stale retry',async()=>
  const definition={id:'insurance-handoff',version:'1',initialState:'received',transitions:[{from:'received',event:'validate',to:'validated'},{from:'validated',event:'delivery_failed',to:'retry_pending'},{from:'retry_pending',event:'retry',to:'review_pending'}]};
  let pool=new pg.Pool({connectionString:url});
  const service=()=>createWorkflowService({repository:createPostgresWorkflowRepository(pool),resolveDefinition:()=>definition,authorize:i=>i.tenantId===tenantId&&i.actorId===actorId});
- const event=(event,eventId,expectedRevision)=>({tenantId,instanceId,actorId,event,eventId,expectedRevision,occurredAt:'2027-01-01T00:00:00Z'});
+ const event=(event,eventId,expectedRevision)=>({tenantId,instanceId,actorId,event,eventId,expectedRevision,occurredAt:'2027-01-01T00:00:00.000Z'});
  try{
  await pool.query(await readFile(new URL('./sql/workflow-v1.sql',import.meta.url),'utf8'));
  let s=service();
