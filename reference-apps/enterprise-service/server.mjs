@@ -29,7 +29,8 @@ export function createReferenceServer({authorize,maxBodyBytes=65536,enableDocs=f
  const chunks=[];let size=0;
  for await(const chunk of req){size+=chunk.length;if(size>maxBodyBytes){send(413,{error:'body_too_large'});return;}chunks.push(chunk);}
  const body=Buffer.concat(chunks).toString('utf8');
- if(outbox){let input;try{input=JSON.parse(body)}catch{return send(400,{error:'invalid_input'})}const result=await outboxOperations(input);return send(result.status,result.body);}
+ if(outbox){let input;try{input=JSON.parse(body)}catch{return send(400,{error:'invalid_input'})}if(['dispatch','replay'].includes(input?.operation)){let allowed=false;try{allowed=await authorize({headers:req.headers,scope:'insurance:outbox:operate'})===true}catch{}if(!allowed)return send(403,{error:'forbidden'});}
+ const result=await outboxOperations(input);return send(result.status,result.body);}
  if(workflow){let input;try{input=JSON.parse(body)}catch{return send(400,{error:'invalid_input'})}const result=await insuranceWorkflow(input);return send(result.status,result.body);}
  if(!route){const result=await shared({method:req.method,path:req.url,headers:req.headers,body});return send(result.status,result.body);}
  try{const input=JSON.parse(body);if(!input||typeof input!=='object'||Array.isArray(input))throw new TypeError();return send(200,route[1](input));}catch{return send(400,{error:'invalid_input'});}
