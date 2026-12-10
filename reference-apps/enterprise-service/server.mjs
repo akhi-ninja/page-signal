@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {serveDocs} from './docs.mjs';
 import {createServer} from 'node:http';
 import {timingSafeEqual} from 'node:crypto';
@@ -17,6 +18,7 @@ export function createReferenceServer({authorize,maxBodyBytes=65536,enableDocs=f
  return createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
  const send=(status,body)=>{res.writeHead(status,{'content-type':'application/json','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(JSON.stringify(body));};
  try{
+ if(insuranceWorkflow&&outboxOperations&&req.method==='GET'&&['/operations','/operations.js'].includes(req.url)){const js=req.url.endsWith('.js');res.writeHead(200,{'content-type':js?'text/javascript; charset=utf-8':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});res.end(readFileSync(new URL(js?'./operations.js':'./operations.html',import.meta.url)));return;}
  if(enableDocs&&serveDocs(req,res))return;
  if(req.method!=='POST'){req.resume();return send(405,{error:'method_not_allowed'});}
  if(!/^application\/json(?:\s*;.*)?$/i.test(req.headers['content-type']??'')){req.resume();return send(415,{error:'unsupported_media_type'});}
