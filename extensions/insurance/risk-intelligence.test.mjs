@@ -122,3 +122,17 @@ test('caller vectors use stable positive cosine retrieval, scoped to the supplie
   assert.throws(() => rankSimilarBusinesses(query, refs, 21), TypeError);
   assert.throws(() => rankSimilarBusinesses({ ...query, vector: [0] }, []), TypeError);
 });
+
+test('custom profiles may omit the description without failing the submission', () => {
+  const lineOfBusiness = 'commercial-property';
+  const prepared = prepareCommercialSubmission(
+    { id: 'custom', lineOfBusiness, documents: [] },
+    { lineOfBusiness, version: '1', fields: [{ key: 'name', aliases: ['Name'], required: true }] }
+  );
+  const review = reviewBusinessDescription(prepared);
+  assert.equal(review.reason, 'missing_description');
+  assert.equal(review.status, 'needs_review');
+  assert.deepEqual(review.similar, []);
+  assert.throws(() => reviewBusinessDescription({ fields: [], findings: [] }), TypeError);
+  assert.throws(() => reviewBusinessDescription({ fields: { businessDescription: {} }, findings: [] }), TypeError);
+});

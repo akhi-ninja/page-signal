@@ -52,3 +52,36 @@ test('comparison screen supports evidence selection, edits, reset and current JS
   assert.match(get('result-a').textContent, /238160/);
   assert.equal(get('export').disabled, false);
 });
+
+test('enterprise validation and acknowledgement still work with pre-panel HTML', async t => {
+  const html = readFileSync(new URL('../web/insurance/enterprise.html', import.meta.url), 'utf8');
+  const { window } = new JSDOM(html);
+  const { document } = window;
+  const get = id => document.getElementById(id);
+  get('risk-review').remove();
+  const previousWindow = globalThis.window;
+  globalThis.window = window;
+  t.after(() => {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  });
+  const original = globalThis.document;
+  globalThis.document = document;
+  t.after(() => {
+    window.close();
+    if (original === undefined) delete globalThis.document;
+    else globalThis.document = original;
+  });
+  await import('../web/insurance/enterprise.mjs');
+  await get('run').onclick();
+  assert.equal(get('status').textContent, 'awaiting review');
+  assert.equal(get('export').disabled, true);
+  get('ack').checked = true;
+  await get('ack').onchange();
+  assert.equal(get('status').textContent, 'preview ready');
+  assert.equal(get('export').disabled, false);
+  get('scenario').value = 'conflict';
+  await get('run').onclick();
+  assert.equal(get('status').textContent, 'blocked');
+  assert.equal(get('export').disabled, true);
+});

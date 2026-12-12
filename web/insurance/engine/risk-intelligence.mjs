@@ -103,8 +103,13 @@ export function analyzeBusiness(description) {
 
 // Accept the existing prepareCommercialSubmission result. Keep review guidance out of handoffs.
 export function reviewBusinessDescription(submission) {
-  const field = submission?.fields?.businessDescription;
-  if (!field || !Array.isArray(field.sources) || !Array.isArray(submission.findings)) {
+  const fields = submission?.fields;
+  if (!fields || typeof fields !== 'object' || Array.isArray(fields) || !Array.isArray(submission.findings)) {
+    throw new TypeError('Expected a prepared commercial submission');
+  }
+  if (!Object.hasOwn(fields, 'businessDescription')) return result('missing_description');
+  const field = fields.businessDescription;
+  if (!Array.isArray(field?.sources)) {
     throw new TypeError('Expected a prepared commercial submission');
   }
   const findings = submission.findings.filter(f => f.field === 'businessDescription');

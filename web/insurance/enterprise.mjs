@@ -9,6 +9,8 @@ export async function runJourney(lines,scenario,ack=false,aiPages=[],agentPages=
 function renderRiskReview(review) {
   const summary = document.getElementById('risk-summary');
   const questions = document.getElementById('risk-questions');
+  // During a rolling deployment, earlier HTML can lack the optional review panel.
+  if (!summary || !questions) return;
   questions.replaceChildren();
   if (!review) {
     summary.textContent = '';
