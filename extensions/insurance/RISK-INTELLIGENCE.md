@@ -48,4 +48,4 @@ The starter candidates use the [U.S. Census Bureau 2022 NAICS manual](https://ww
 
 This preview makes no underwriting, pricing, placement or coverage decisions. Before comparing models, evaluate on held-out, appropriately authorized descriptions with independently reviewed industry codes, annotated operations, negations and evidence spans. Track code precision, recall, abstention and retrieval quality separately. Carrier quote prediction would require separately evaluated quote and decline outcomes.
 
-Run `node --test extensions/insurance/*.test.mjs web/insurance/*.test.mjs` and, with root dependencies installed, `node --test test/insurance-risk-ui.test.mjs`. Keep the two risk modules in `web/insurance/engine` identical to the package. The browser parity test checks both copies.
+Run `node --test extensions/insurance/*.test.mjs web/insurance/*.test.mjs` and, with root dependencies installed, `node --test test/risk-comparison-ui.test.mjs`. Keep the two risk modules in `web/insurance/engine` identical to the package. The browser parity test checks both copies.
