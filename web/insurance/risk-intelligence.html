@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Risk intelligence | PageSignal Insurance</title>
+  <link rel="icon" href="../pagesignal-icon-128.png">
+  <link rel="stylesheet" href="./risk-intelligence.css">
+</head>
+<body>
+  <header>
+    <div class="frame">
+      <a href="./" class="brand"><img src="../pagesignal-icon-128.png" width="32" height="32" alt="">PageSignal</a>
+      <nav aria-label="Insurance"><a href="./enterprise.html">Enterprise center</a><a href="./">Insurance workbench</a></nav>
+    </div>
+  </header>
+  <main class="frame">
+    <div class="intro">
+      <div>
+        <div class="eyebrow">Commercial insurance <span> / </span> Developer preview</div>
+        <h1>Risk intelligence</h1>
+        <p>Compare business descriptions to see which operations need a closer look.</p>
+      </div>
+      <button id="export" type="button" disabled>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        Export JSON
+      </button>
+    </div>
+    <div class="toolbar">
+      <label for="scenario">Example</label>
+      <select id="scenario">
+        <option value="bakery">Bakery · pickup vs. delivery</option>
+        <option value="roofing">Roofing · employees vs. subcontractors</option>
+        <option value="seafood">Seafood · storage vs. transport</option>
+        <option value="photography">Photography · studio vs. drone</option>
+        <option value="uncertain">Cleaning · uncertain operations</option>
+        <option value="custom" disabled>Custom comparison</option>
+      </select>
+      <button id="reset" type="button">Reset</button>
+      <span class="local">Runs locally · Use fictional data</span>
+    </div>
+    <div class="columns" id="businesses">
+      <section class="case a">
+        <label for="case-a"><span class="badge">A</span>Business description</label>
+        <textarea maxlength="2000" id="case-a" aria-label="Business description A" placeholder="Describe a business and its operations"></textarea>
+        <div id="result-a"></div>
+      </section>
+      <section class="case b">
+        <label for="case-b"><span class="badge">B</span>Business description</label>
+        <textarea maxlength="2000" id="case-b" aria-label="Business description B" placeholder="Describe another business to compare"></textarea>
+        <div id="result-b"></div>
+      </section>
+    </div>
+    <section class="comparison">
+      <div class="heading">
+        <h2>Operational differences</h2>
+        <span class="review">Human review required</span>
+      </div>
+      <p id="status" role="status"></p>
+      <div id="matrix" role="table" aria-label="Activity evidence by business"></div>
+      <p class="note" id="hint">Select a phrase to locate it in the description. An unmentioned activity may still apply.</p>
+    </section>
+    <section class="neighbors">
+      <h2>Similar businesses</h2>
+      <p>These fictional examples share industry or operating details. A similarity of 1 means the same mix of detected concepts.</p>
+      <div class="columns"><div class="a" id="neighbors-a"></div><div class="b" id="neighbors-b"></div></div>
+    </section>
+    <details>
+      <summary>How this preview works</summary>
+      <p>Local English phrase rules suggest possible U.S. industry codes and questions. Eight industry profiles and eleven activity groups form a vector for each description. Cosine similarity ranks the closest fictional examples. Each industry has twice the weight of one activity.</p>
+      <p>Negation and uncertainty checks are limited. Verify the original text and confirm the primary business activity. Scores do not estimate claim risk, premiums or whether a carrier will quote. This page makes no AI calls and does not change appetite or handoff decisions.</p>
+      <p>References include the <a href="https://www.census.gov/naics/reference_files_tools/2022_NAICS_Manual.pdf">U.S. 2022 NAICS manual</a> and the <a href="https://www.osha.gov/data/sic-manual">1987 SIC manual</a>. The suggested codes are independent candidates for review.</p>
+    </details>
+    <noscript>Enable JavaScript to compare descriptions locally.</noscript>
+  </main>
+  <script type="module" src="./risk-intelligence.mjs"></script>
+</body>
+</html>
