@@ -27,6 +27,8 @@ For an external application, use an absolute path to the cloned extension. Regis
 | /entity-resolution | Entity resolution utilities |
 | /clearance | Submission clearance utilities |
 | /vehicle | Vehicle processing |
+| /appetite | Configured line and revenue screening |
+| /risk-intelligence | [Business descriptions, operating activities and similar examples](RISK-INTELLIGENCE.md) |
 
 See module source and tests for exact contracts and supported cases.
 

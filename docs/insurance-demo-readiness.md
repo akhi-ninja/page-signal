@@ -5,7 +5,7 @@
 - 0–3 min: Open-source modular architecture; complementary to existing carrier systems.
 - 3–8 min: Open /insurance/demo.html and show conflicting applicant values and human review.
 - 8–15 min: Open /insurance/enterprise.html, load fictional PDF, inspect page evidence, optionally run authenticated AI if configured. Switch connector scenario to conflict, restore complete, acknowledge review and export local JSON.
-- 15–20 min: Open /insurance/technical.html and execute deterministic scenarios. Explain AI candidates versus deterministic validation and evidence.
+- 15–20 min: Open /insurance/risk-intelligence.html and compare bakery pickup with deliveries. Select the vehicle evidence, then change the wording to “No vehicles” and check the review prompt. Explain that similarity uses fictional cases and does not predict quotes. Open /insurance/technical.html and execute deterministic scenarios. Explain AI candidates versus deterministic validation and evidence.
 - 20–25 min: On a separately configured private reference service, open /operations, create a workflow, validate, simulate failure, recover by instance ID, retry and inspect audit/outbox. If unavailable, use /insurance/recovery.html and explicitly label it in-memory.
 - 25–30 min: Discuss proposed PolicyCenter adapter, pilot scope and measurable review outcomes. No certified integration or existing carrier deployment claimed.
 
