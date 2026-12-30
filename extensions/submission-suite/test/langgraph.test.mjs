@@ -107,3 +107,45 @@ test('isolates threads and caller-owned input, rejects a concurrent writer on th
   assert.match(loser.reason.message, /in progress/);
   assert.equal((await other.inspect('two')).exported, null);
 });
+
+test('every signed checkpoint already contains its approved export', async () => {
+  const checkpointer = new MemorySaver();
+  const flow = createSubmissionWorkflow({ checkpointer });
+  await flow.start('atomic', await packet());
+  const complete = await flow.resume('atomic', approve(1));
+  let signed = 0;
+  for await (const { checkpoint } of checkpointer.list({ configurable: { thread_id: 'pagesignal-submission:atomic' } })) {
+    const { snapshot, exported } = checkpoint.channel_values;
+    if (!snapshot?.signoff) {
+      assert.ok(!exported);
+      continue;
+    }
+    signed++;
+    assert.deepEqual(exported, complete.exported);
+    assert.deepEqual(exported.reviewed, snapshot.signoff);
+  }
+  assert.ok(signed > 0);
+});
+
+test('inspect recovers a legacy approval interrupted before export without accepting a second approval', async () => {
+  const original = new MemorySaver();
+  const flow = createSubmissionWorkflow({ checkpointer: original });
+  const docs = await packet('Example Studio', 'Supplement\nEffective date: 2027-04-01');
+  const opened = await flow.start('recovery', docs);
+  await flow.resume('recovery', decide(1, opened.snapshot.pending[0].id, 'select', 1));
+  const complete = await flow.resume('recovery', approve(2));
+
+  // The earlier two-node workflow could persist signoff before the export node ran.
+  const config = { configurable: { thread_id: 'pagesignal-submission:recovery', checkpoint_ns: '' } };
+  const { checkpoint, metadata } = await original.getTuple(config);
+  checkpoint.channel_values.exported = null;
+  const checkpointer = new MemorySaver();
+  await checkpointer.put(config, checkpoint, metadata, checkpoint.channel_versions);
+  const restored = createSubmissionWorkflow({ checkpointer });
+  const recovered = await restored.inspect('recovery');
+  assert.equal(recovered.status, 'reviewed');
+  assert.deepEqual(recovered.exported, complete.exported);
+  assert.deepEqual(recovered.snapshot.history, complete.snapshot.history);
+  await assert.rejects(restored.resume('recovery', approve(3)), /complete/);
+  assert.deepEqual(await restored.inspect('recovery'), recovered);
+});

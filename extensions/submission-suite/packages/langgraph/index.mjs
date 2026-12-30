@@ -44,7 +44,7 @@ function preserveTimes(record, history) {
 }
 
 function route({ snapshot }) {
-  if (snapshot.signoff) return 'export';
+  if (snapshot.signoff) return END;
   return snapshot.pending.length ? 'resolve' : 'approve';
 }
 
@@ -55,9 +55,12 @@ function waitForReviewer(state) {
   });
   const session = replay(state);
   apply(session, action);
+  // A single node update keeps signoff and its export in the same checkpoint.
+  const snapshot = preserveTimes(session.snapshot(), state.snapshot.history);
   return {
     actions: [...state.actions, action],
-    snapshot: preserveTimes(structuredClone(session.snapshot()), state.snapshot.history)
+    snapshot,
+    exported: snapshot.signoff ? preserveTimes(session.exportReviewed(), snapshot.history) : null
   };
 }
 
@@ -68,19 +71,20 @@ function build(checkpointer) {
     }))
     .addNode('resolve', waitForReviewer)
     .addNode('approve', waitForReviewer)
-    .addNode('export', state => ({
-      exported: preserveTimes(structuredClone(replay(state).exportReviewed()), state.snapshot.history)
-    }))
     .addEdge(START, 'reconcile')
     .addConditionalEdges('reconcile', route, ['resolve', 'approve'])
     .addConditionalEdges('resolve', route, ['resolve', 'approve'])
-    .addConditionalEdges('approve', route, ['resolve', 'approve', 'export'])
-    .addEdge('export', END)
+    .addConditionalEdges('approve', route, ['resolve', 'approve', END])
     .compile({ checkpointer });
 }
 
 function result(values) {
-  const { snapshot, exported } = values;
+  const { snapshot } = values;
+  // Recover older checkpoints interrupted between signoff and the export node.
+  // Revalidate the recorded commands without accepting another approval.
+  const exported = snapshot.signoff
+    ? values.exported ?? preserveTimes(replay(values).exportReviewed(), snapshot.history)
+    : null;
   const status = exported ? 'reviewed' : snapshot.pending.length ? 'needs_review' : 'awaiting_approval';
   return structuredClone({ status, snapshot, exported });
 }
