@@ -1,4 +1,4 @@
-name: Publish PageSignal submission preview 2.1.0-preview.1
+name: Stage PageSignal submission preview 2.1.0-preview.1
 on:
   push:
     branches: ['release/pagesignal-submissions-2.1.0-preview.1']
@@ -59,7 +59,7 @@ jobs:
             tar xOf "$file" package/package.json | jq -e --arg expected "@pagesignal/$name" '.name == $expected and .version == "2.1.0-preview.1" and (.publishConfig == null) and (.private != true)' >/dev/null
             echo "$name" >> "$RUNNER_TEMP/submission-names"
           done
-      - name: Publish only the ten new packages under preview
+      - name: Stage only the ten new packages under preview
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
@@ -68,6 +68,7 @@ jobs:
             echo "::error::First publication requires the PageSignal npm account or the existing NPM_TOKEN release credential."
             exit 1
           fi
+          npm whoami --registry=https://registry.npmjs.org/ >/dev/null
           while read -r name; do
             file="./pagesignal-${name}-2.1.0-preview.1.tgz"
             integrity="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
@@ -75,14 +76,6 @@ jobs:
               test "$existing" = "$integrity"
             else
               grep -q 'E404' "$RUNNER_TEMP/npm-view.log" || exit 1
-              npm publish "$file" --ignore-scripts --access public --tag preview --provenance
+              npm stage publish "$file" --ignore-scripts --access public --tag preview --provenance
             fi
-          done < "$RUNNER_TEMP/submission-names"
-      - name: Verify public registry tags and contents
-        run: |
-          set -eu
-          while read -r name; do
-            file="./pagesignal-${name}-2.1.0-preview.1.tgz"
-            test "$(npm view "@pagesignal/$name" dist-tags.preview --prefer-online)" = '2.1.0-preview.1'
-            test "$(npm view "@pagesignal/$name@2.1.0-preview.1" dist.integrity --prefer-online)" = "sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
           done < "$RUNNER_TEMP/submission-names"
