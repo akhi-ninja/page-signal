@@ -100,7 +100,18 @@ function send(res, status, body) {
 }
 
 /** Single-process reference server for fictional data. The caller owns listen() and close(). */
-export function createSubmissionServer({ principals, ttlMs = 900_000, maxSessions = 16 } = {}) {
+export function createSubmissionServer(options) {
+  return makeServer(options);
+}
+
+// The hosted adapter supplies trusted session storage. Never accept storage
+// objects, snapshots or caller-selected principals in an HTTP request.
+export function createHostedHandler(options, store) {
+  const server = makeServer(options, store);
+  return server.listeners('request')[0];
+}
+
+function makeServer({ principals, ttlMs = 900_000, maxSessions = 16 } = {}, store) {
   const access = configure(principals);
   if (!Number.isSafeInteger(ttlMs) || ttlMs < 1 || ttlMs > 86_400_000 ||
       !Number.isSafeInteger(maxSessions) || maxSessions < 1 || maxSessions > 256) {
@@ -112,12 +123,11 @@ export function createSubmissionServer({ principals, ttlMs = 900_000, maxSession
     clearTimeout(sessions.get(id)?.timer);
     sessions.delete(id);
   }
-  function lookup(id, tenant) {
-    const entry = sessions.get(id);
+  function available(entry, tenant) {
     if (!entry || entry.tenant !== tenant || entry.expires <= Date.now()) {
       throw new ApiError(404, 'NOT_FOUND', 'Submission unavailable.');
     }
-    return entry.session;
+    return entry;
   }
 
   async function route(req, res) {
@@ -145,8 +155,15 @@ export function createSubmissionServer({ principals, ttlMs = 900_000, maxSession
       if (sessions.size >= maxSessions) throw new ApiError(503, 'CAPACITY', 'Server at session capacity.');
       const session = await parse(() => new ReviewSession(docs));
       const id = randomUUID();
-      const timer = setTimeout(() => remove(id), ttlMs).unref();
-      sessions.set(id, { session, tenant, expires: Date.now() + ttlMs, timer });
+      const expires = Date.now() + ttlMs;
+      if (store) {
+        if (!await store.create(id, tenant, expires, session.snapshot(), maxSessions)) {
+          throw new ApiError(503, 'CAPACITY', 'Server at session capacity.');
+        }
+      } else {
+        const timer = setTimeout(() => remove(id), ttlMs).unref();
+        sessions.set(id, { session, tenant, expires, timer });
+      }
       res.setHeader('Location', '/v1/submissions/' + id);
       return send(res, 201, { id, ...session.snapshot() });
     }
@@ -154,7 +171,13 @@ export function createSubmissionServer({ principals, ttlMs = 900_000, maxSession
     const match = /^\/v1\/submissions\/([a-f0-9-]{36})(?:\/(decisions|approve|requests|export))?$/.exec(pathname);
     if (!match) throw new ApiError(404, 'NOT_FOUND', 'Unknown resource.');
     const [, id, action] = match;
-    const session = lookup(id, tenant);
+    const entry = available(store ? await store.read(id, tenant) : sessions.get(id), tenant);
+    const { session } = entry;
+    async function commit(next) {
+      if (store && !await store.commit(id, entry, next)) {
+        throw new ApiError(409, 'VERSION_CONFLICT', 'Reload the current submission before writing.');
+      }
+    }
     if (method === 'GET') {
       if (!action) return send(res, 200, { id, ...session.snapshot() });
       if (action === 'requests') return send(res, 200, { text: session.requests() });
@@ -167,7 +190,8 @@ export function createSubmissionServer({ principals, ttlMs = 900_000, maxSession
       const versions = searchParams.getAll('version');
       requireInput(versions.length === 1 && /^\d+$/.test(versions[0]), 'Supply one version query parameter.');
       checkVersion(session.snapshot().version, Number(versions[0]));
-      remove(id);
+      if (store) await commit(null);
+      else remove(id);
       return send(res, 204);
     }
     const replace = method === 'PUT' && !action;
@@ -180,7 +204,7 @@ export function createSubmissionServer({ principals, ttlMs = 900_000, maxSession
     checkVersion(session.snapshot().version, body.version);
     const docs = replace ? await documents(body) : null;
     // A concurrent request may have replaced or deleted this session while parsing the body.
-    const state = lookup(id, tenant).snapshot();
+    const state = available(store ? entry : sessions.get(id), tenant).session.snapshot();
     checkVersion(state.version, body.version);
     if (state.history.length >= 256) throw new ApiError(409, 'HISTORY_LIMIT', 'Start a fresh review.');
     if (action === 'approve' && state.signoff) {
@@ -207,6 +231,7 @@ export function createSubmissionServer({ principals, ttlMs = 900_000, maxSession
     } else {
       next = session.approve(actor, body.version);
     }
+    if (store) await commit(next);
     return send(res, 200, { id, ...next });
   }
 
