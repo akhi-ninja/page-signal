@@ -53,11 +53,11 @@ jobs:
           set -eu
           root="$RUNNER_TEMP/clean"
           suite=extensions/submission-suite
-          mkdir -p "$root/app"
-          cp -r "$suite/test" "$suite/tsconfig.json" "$root/app/"
+          mkdir -p "$root/consumer/app"
+          cp -r "$suite/test" "$suite/tsconfig.json" "$root/consumer/app/"
           cp -r web "$root/"
-          jq '{private:true,type:"module",devDependencies:(.devDependencies|del(.["@angular/compiler-cli"]))}' "$suite/package.json" > "$root/app/package.json"
-          cd "$root/app"
+          jq '{private:true,type:"module",devDependencies:(.devDependencies|del(.["@angular/compiler-cli"]))}' "$suite/package.json" > "$root/consumer/app/package.json"
+          cd "$root/consumer/app"
           npm install --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP"/verified/*.tgz
           node node_modules/typescript/bin/tsc --noEmit
           node --test --test-concurrency=2 test/{api,client,components,core,formats,langgraph}.test.mjs
@@ -104,11 +104,11 @@ jobs:
           set -eu
           root="$RUNNER_TEMP/clean"
           suite=extensions/submission-suite
-          mkdir -p "$root/app"
-          cp -r "$suite/test" "$suite/tsconfig.json" "$root/app/"
+          mkdir -p "$root/consumer/app"
+          cp -r "$suite/test" "$suite/tsconfig.json" "$root/consumer/app/"
           cp -r web "$root/"
-          jq '{private:true,type:"module",devDependencies:(.devDependencies|del(.["@angular/compiler-cli"]))}' "$suite/package.json" > "$root/app/package.json"
-          cd "$root/app"
+          jq '{private:true,type:"module",devDependencies:(.devDependencies|del(.["@angular/compiler-cli"]))}' "$suite/package.json" > "$root/consumer/app/package.json"
+          cd "$root/consumer/app"
           npm install --ignore-scripts --no-audit --no-fund @pagesignal/sov@preview @pagesignal/submission@preview @pagesignal/review@preview @pagesignal/submission-api@preview @pagesignal/submission-client@preview @pagesignal/submission-langgraph@preview @pagesignal/submission-ui@preview @pagesignal/submission-react@preview @pagesignal/submission-angular@preview @pagesignal/submission-vue@preview
           node node_modules/typescript/bin/tsc --noEmit
           node --test --test-concurrency=2 test/{api,client,components,core,formats,langgraph}.test.mjs
