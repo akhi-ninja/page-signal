@@ -1,0 +1,35 @@
+{
+  "name": "@pagesignal/submission-ui",
+  "version": "2.1.0-preview.1",
+  "description": "Accessible submission review view for browser applications",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.14"
+  },
+  "types": "./index.d.ts",
+  "main": "./index.mjs",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs"
+    },
+    "./style.css": "./style.css"
+  },
+  "files": [
+    "*.mjs",
+    "*.d.ts",
+    "style.css",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@pagesignal/submission": "2.1.0-preview.1",
+    "@pagesignal/review": "2.1.0-preview.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/akhi-ninja/page-signal.git",
+    "directory": "extensions/submission-suite/packages/ui"
+  }
+}

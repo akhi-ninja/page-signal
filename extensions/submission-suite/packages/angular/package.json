@@ -1,0 +1,36 @@
+{
+  "name": "@pagesignal/submission-angular",
+  "version": "2.1.0-preview.1",
+  "description": "Standalone Angular submission review component",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.14"
+  },
+  "types": "./dist/index.d.ts",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@pagesignal/submission-ui": "2.1.0-preview.1",
+    "@pagesignal/review": "2.1.0-preview.1",
+    "tslib": "^2.8.0"
+  },
+  "peerDependencies": {
+    "@angular/core": "^21.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/akhi-ninja/page-signal.git",
+    "directory": "extensions/submission-suite/packages/angular"
+  }
+}

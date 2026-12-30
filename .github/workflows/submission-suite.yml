@@ -1,0 +1,32 @@
+name: Submission SDKs
+on:
+  pull_request:
+    paths:
+      - 'extensions/submission-suite/**'
+      - 'web/insurance/**'
+      - '.github/workflows/submission-suite.yml'
+  push:
+    branches: [main, development]
+    paths:
+      - 'extensions/submission-suite/**'
+      - 'web/insurance/**'
+      - '.github/workflows/submission-suite.yml'
+permissions:
+  contents: read
+jobs:
+  submission-suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: extensions/submission-suite
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run verify

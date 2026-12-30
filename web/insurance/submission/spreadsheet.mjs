@@ -136,8 +136,8 @@ function archive(bytes) {
 
 function children(node, tag) {
   const matches = [];
-  for (let c = node.firstElementChild; c; c = c.nextElementSibling) {
-    if (c.localName === tag) matches.push(c);
+  for (let c = node.firstChild; c; c = c.nextSibling) {
+    if (c.nodeType === 1 && c.localName === tag) matches.push(c);
   }
   return matches;
 }
@@ -193,7 +193,8 @@ function worksheet(root, strings, name, add) {
 async function workbook(bytes, openSheet) {
   const xml = archive(bytes);
   const types = await xml('[Content_Types].xml', 'Types');
-  for (let t = types.firstElementChild; t; t = t.nextElementSibling) {
+  for (let t = types.firstChild; t; t = t.nextSibling) {
+    if (t.nodeType !== 1) continue;
     check(!/macroEnabled|vbaProject/i.test(t.getAttribute('ContentType')), 'Macro-enabled workbooks are unsupported.');
   }
   const book = await xml('xl/workbook.xml', 'workbook');

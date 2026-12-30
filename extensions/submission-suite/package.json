@@ -1,0 +1,37 @@
+{
+  "name": "pagesignal-submission-suite",
+  "version": "2.1.0-preview.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.14"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs && ngc -p packages/angular/tsconfig.json",
+    "test": "node --test --test-concurrency=2 test/*.test.mjs",
+    "types": "tsc --noEmit -p tsconfig.json",
+    "pack": "node scripts/pack.mjs",
+    "verify": "npm run build && npm run types && npm test && npm run pack",
+    "start": "node packages/api/start.mjs"
+  },
+  "devDependencies": {
+    "@angular/common": "21.2.26",
+    "@angular/compiler": "21.2.26",
+    "@angular/compiler-cli": "21.2.26",
+    "@angular/core": "21.2.26",
+    "@angular/platform-browser": "21.2.26",
+    "@types/node": "24.10.1",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "esbuild": "0.27.7",
+    "jsdom": "26.1.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "rxjs": "7.8.2",
+    "typescript": "5.9.3",
+    "vue": "3.5.45"
+  }
+}

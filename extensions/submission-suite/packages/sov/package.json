@@ -1,0 +1,38 @@
+{
+  "name": "@pagesignal/sov",
+  "version": "2.1.0-preview.1",
+  "description": "Read and validate property schedules from Excel and CSV",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.14"
+  },
+  "types": "./index.d.ts",
+  "main": "./index.mjs",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "node": "./node.mjs",
+      "import": "./index.mjs"
+    },
+    "./node": {
+      "types": "./node.d.ts",
+      "import": "./node.mjs"
+    }
+  },
+  "files": [
+    "*.mjs",
+    "*.d.ts",
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@xmldom/xmldom": "0.9.12"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/akhi-ninja/page-signal.git",
+    "directory": "extensions/submission-suite/packages/sov"
+  }
+}

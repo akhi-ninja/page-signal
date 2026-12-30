@@ -2,6 +2,8 @@
 
 This browser preview reconciles labelled text and property schedules for human review. It reuses the insurance commercial profile and PDF reader. The preview runs independently of the versioned packages, account services, agents and simulated business registry.
 
+To embed the same review in an application or run it on a server, see the [submission SDKs, REST API, framework components and LangGraph guide](../extensions/submission-suite/README.md).
+
 ## Try it
 
 Serve the repository's `web` directory with a static server, for example `python3 -m http.server 8000 --bind 127.0.0.1 --directory web`. Open [submission review](http://127.0.0.1:8000/insurance/submission.html) in a recent browser. The insurance workspace and Enterprise Intelligence Center also link to the page.

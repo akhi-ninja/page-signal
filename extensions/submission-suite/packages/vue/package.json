@@ -1,0 +1,36 @@
+{
+  "name": "@pagesignal/submission-vue",
+  "version": "2.1.0-preview.1",
+  "description": "Vue submission review component",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.14"
+  },
+  "types": "./index.d.ts",
+  "main": "./index.mjs",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs"
+    }
+  },
+  "files": [
+    "*.mjs",
+    "*.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@pagesignal/submission-ui": "2.1.0-preview.1",
+    "@pagesignal/review": "2.1.0-preview.1"
+  },
+  "peerDependencies": {
+    "vue": ">=3.3 <4"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/akhi-ninja/page-signal.git",
+    "directory": "extensions/submission-suite/packages/vue"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "moduleResolution": "NodeNext",
+    "module": "NodeNext",
+    "strict": true,
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": ["test/types.ts"]
+}
