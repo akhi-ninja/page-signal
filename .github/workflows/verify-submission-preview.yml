@@ -1,0 +1,91 @@
+name: Check public PageSignal submission packages
+on:
+  push:
+    branches: ['release/pagesignal-submissions-2.1.0-preview.1']
+    paths: ['.github/workflows/verify-submission-preview.yml']
+permissions:
+  contents: read
+jobs:
+  release-status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+      - name: Read only the ten original staging records
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -eu
+          while read -r name id; do
+            if result=$(npm stage view "$id" --json --registry=https://registry.npmjs.org/ --fetch-retries=1 2>/dev/null); then
+              jq -r --arg pkg "@pagesignal/$name" 'select(.packageName == $pkg) | ["STAGE",.packageName,.version,.tag,.status] | @tsv' <<< "$result"
+            else
+              echo "STAGE @pagesignal/$name no accessible staging record"
+            fi
+          done <<'IDS'
+          sov edacb228-1ddc-4b84-aa91-cb57d4ebeabf
+          submission 014b1954-ab1c-47a5-9571-ca6a1206c73f
+          review 5bb869d9-0aaf-401b-ae8a-c8a3024b5ce2
+          submission-api c5f7de39-e192-4a99-a615-671abe3831a5
+          submission-client ac287fc4-f51c-424c-bdef-5fc54d530754
+          submission-langgraph d59e3d18-24c6-49b9-854e-edf782e65fc4
+          submission-ui 0ff6d5a2-393a-445c-b87b-915663ad772f
+          submission-react e4a6b6bd-37dc-4ce6-b422-b28ee3ad2a1a
+          submission-angular bc1f61df-22e4-4eb5-9bfc-da642151559f
+          submission-vue 18dd47cc-879b-4114-b672-3bef4b6babe7
+          IDS
+  public-consumer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: '16f12952f10f8d89f5344717c6f33c55eb7ecddf'
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify anonymous npm tags and exact checksums
+        run: |
+          set -eu
+          ok=0
+          while read -r name expected; do
+            if package=$(npm view "@pagesignal/$name@preview" version dist.shasum --json --prefer-online --fetch-retries=1 2>/dev/null) &&
+              jq -e --arg sha "$expected" '.version=="2.1.0-preview.1" and .["dist.shasum"]==$sha' <<< "$package" >/dev/null; then
+              echo "REGISTRY @pagesignal/$name verified"
+              ok=$((ok+1))
+            else
+              echo "REGISTRY @pagesignal/$name preview unavailable or mismatched"
+            fi
+          done <<'HASHES'
+          sov 0de2f281bebe86408d7f0ff6cd4853f9b2e843ac
+          submission f1eaab30dc29215c6b2d5b07be4488dd329fa41d
+          review e8e1a84d5ae66d2bd81b69a24773942476005a6c
+          submission-api 770fc179067ddd202267cdcecdea40a47dd91d93
+          submission-client e4d511f3f55a8edfcb62fb52cce07bfc2e53fdb6
+          submission-langgraph c1a5912e6d3655edcdaec566d81d0af68e3f996e
+          submission-ui 02375573bb62b39b8a8d492574538c3a684599c2
+          submission-react 808cca3fc5550d9f180922469938e3dbcd3faffd
+          submission-angular da27622a6acf4a9ebc1c4fe097aabcfe6d1f175b
+          submission-vue 4caf5985e8c8dcc7ec15adbaff5ebd2827a292ce
+          HASHES
+          echo "Verified $ok of 10 packages"
+          test "$ok" -eq 10
+      - name: Install preview modules in an empty project and exercise their public entry points
+        run: |
+          set -eu
+          root="$RUNNER_TEMP/clean"
+          suite=extensions/submission-suite
+          mkdir -p "$root/app"
+          cp -r "$suite/test" "$suite/tsconfig.json" "$root/app/"
+          cp -r web "$root/"
+          jq '{private:true,type:"module",devDependencies:(.devDependencies|del(.["@angular/compiler-cli"]))}' "$suite/package.json" > "$root/app/package.json"
+          cd "$root/app"
+          npm install --ignore-scripts --no-audit --no-fund @pagesignal/sov@preview @pagesignal/submission@preview @pagesignal/review@preview @pagesignal/submission-api@preview @pagesignal/submission-client@preview @pagesignal/submission-langgraph@preview @pagesignal/submission-ui@preview @pagesignal/submission-react@preview @pagesignal/submission-angular@preview @pagesignal/submission-vue@preview
+          node node_modules/typescript/bin/tsc --noEmit
+          node --test --test-concurrency=2 test/{api,client,components,core,formats,langgraph}.test.mjs
