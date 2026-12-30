@@ -1,0 +1,88 @@
+name: Publish PageSignal submission preview 2.1.0-preview.1
+on:
+  push:
+    branches: ['release/pagesignal-submissions-2.1.0-preview.1']
+    paths: ['.github/workflows/publish-submissions-2-1-preview.yml']
+permissions:
+  contents: read
+concurrency:
+  group: pagesignal-submissions-preview-2-1
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'akhi-ninja/page-signal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: '16f12952f10f8d89f5344717c6f33c55eb7ecddf'
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Validate merged PR 157 and verify all packed consumers
+        working-directory: extensions/submission-suite
+        run: |
+          npm ci --ignore-scripts
+          npm run verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: submission-preview
+          path: extensions/submission-suite/artifacts/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    needs: build
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: submission-preview
+      - name: Check exact release allowlist and package metadata
+        run: |
+          set -eu
+          names=(sov submission review submission-api submission-client submission-langgraph submission-ui submission-react submission-angular submission-vue)
+          test "$(find . -name '*.tgz' | wc -l)" -eq 10
+          for name in "${names[@]}"; do
+            file="./pagesignal-${name}-2.1.0-preview.1.tgz"
+            tar xOf "$file" package/package.json | jq -e --arg expected "@pagesignal/$name" '.name == $expected and .version == "2.1.0-preview.1" and (.publishConfig == null) and (.private != true)' >/dev/null
+            echo "$name" >> "$RUNNER_TEMP/submission-names"
+          done
+      - name: Publish only the ten new packages under preview
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -eu
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::error::First publication requires the PageSignal npm account or the existing NPM_TOKEN release credential."
+            exit 1
+          fi
+          while read -r name; do
+            file="./pagesignal-${name}-2.1.0-preview.1.tgz"
+            integrity="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
+            if existing=$(npm view "@pagesignal/$name@2.1.0-preview.1" dist.integrity --prefer-online 2>"$RUNNER_TEMP/npm-view.log"); then
+              test "$existing" = "$integrity"
+            else
+              grep -q 'E404' "$RUNNER_TEMP/npm-view.log" || exit 1
+              npm publish "$file" --ignore-scripts --access public --tag preview --provenance
+            fi
+          done < "$RUNNER_TEMP/submission-names"
+      - name: Verify public registry tags and contents
+        run: |
+          set -eu
+          while read -r name; do
+            file="./pagesignal-${name}-2.1.0-preview.1.tgz"
+            test "$(npm view "@pagesignal/$name" dist-tags.preview --prefer-online)" = '2.1.0-preview.1'
+            test "$(npm view "@pagesignal/$name@2.1.0-preview.1" dist.integrity --prefer-online)" = "sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
+          done < "$RUNNER_TEMP/submission-names"
