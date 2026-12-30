@@ -10,34 +10,57 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: '16f12952f10f8d89f5344717c6f33c55eb7ecddf'
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
-      - name: Read only the ten original staging records
+      - name: Verify downloads against the approved release candidates
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -eu
-          while read -r name id; do
-            if result=$(npm stage view "$id" --json --registry=https://registry.npmjs.org/ --fetch-retries=1 2>/dev/null); then
-              jq -r --arg pkg "@pagesignal/$name" 'select(.packageName == $pkg) | ["STAGE",.packageName,.version,.tag,.status] | @tsv' <<< "$result"
+          mkdir "$RUNNER_TEMP/verified"
+          cd "$RUNNER_TEMP/verified"
+          while read -r name id expected; do
+            filename="pagesignal-$name-2.1.0-preview.1-$id.tgz"
+            if npm stage download "$id" --registry=https://registry.npmjs.org/ --loglevel=error --fetch-retries=1 >/dev/null 2> "$RUNNER_TEMP/stage-error"; then
+              echo "STAGE @pagesignal/$name retrieved from npm staging"
             else
-              echo "STAGE @pagesignal/$name no accessible staging record"
+              echo "STAGE @pagesignal/$name checking public registry"
+              npm pack "@pagesignal/$name@2.1.0-preview.1" --ignore-scripts --prefer-online >/dev/null
+              filename="pagesignal-$name-2.1.0-preview.1.tgz"
             fi
+            echo "$expected  $filename" | sha512sum -c -
           done <<'IDS'
-          sov edacb228-1ddc-4b84-aa91-cb57d4ebeabf
-          submission 014b1954-ab1c-47a5-9571-ca6a1206c73f
-          review 5bb869d9-0aaf-401b-ae8a-c8a3024b5ce2
-          submission-api c5f7de39-e192-4a99-a615-671abe3831a5
-          submission-client ac287fc4-f51c-424c-bdef-5fc54d530754
-          submission-langgraph d59e3d18-24c6-49b9-854e-edf782e65fc4
-          submission-ui 0ff6d5a2-393a-445c-b87b-915663ad772f
-          submission-react e4a6b6bd-37dc-4ce6-b422-b28ee3ad2a1a
-          submission-angular bc1f61df-22e4-4eb5-9bfc-da642151559f
-          submission-vue 18dd47cc-879b-4114-b672-3bef4b6babe7
+          sov edacb228-1ddc-4b84-aa91-cb57d4ebeabf b8e95ac84b3d01b53a3bc72e6ed69d2ade2433810675d2d1e1895aea999874f58392f0dad8965e488d71e6f1297e2e47e5bb7cd1a5b1527afc4f210559a788e3
+          submission 014b1954-ab1c-47a5-9571-ca6a1206c73f 3fd8101e0b5820d96995ff96293fb562129604c45e8b1ea855222b50f81ea78dd0ad92cb65006154aeb3d357a2f267644f1bd703cff8959e8e9937acc005b2ca
+          review 5bb869d9-0aaf-401b-ae8a-c8a3024b5ce2 f4ae2a69dfe107bb7317d34d98de22ba4256b2f8070c7ce8f1044ff5a380c5490e5e8b37a98b1de7cc27b6aa95719cd6e488fb3d8d4226896b989b00f008a6a5
+          submission-api c5f7de39-e192-4a99-a615-671abe3831a5 848f921223b5b8bfc5ba712b5b10b0dd9af85856f1508524ea5e00e8cce1d1d0878313ebc3f118ee004a4fa84475434cc89cbbf3ebb68818d831aa627bd56318
+          submission-client ac287fc4-f51c-424c-bdef-5fc54d530754 5a41a2c3562865bbeae4f03a61281e563bae2196d351b6b22a8346c52887b4b388978a273918c4d650c2ca9b81b036583105d15d80167f333dd4772e7662189f
+          submission-langgraph d59e3d18-24c6-49b9-854e-edf782e65fc4 297018289606dc440a4da8ec11a949f487f7712c7d5be49218718de5dfaaf9c583ae0a72a8b002955c7dbdcfa38c1e78d44a0a34f14b4a1ad4383b993a64d4e7
+          submission-ui 0ff6d5a2-393a-445c-b87b-915663ad772f 2457697a1b01fd458ff08a675ff848f62110dedd3fd12a81c990f9e6d8ec75b10391cafaf6619976e35df84c92a2784123cd31f350fbf494ac86cb66ce1c21f6
+          submission-react e4a6b6bd-37dc-4ce6-b422-b28ee3ad2a1a c85d12571cacda43d918d8e3baac1b2d6a9f0f7e1eb8b60dfbe6b7165337ef2ddddcfba70454a78a7077ba072a1926f71b8d16dba11d2cc769fbe51ff5fb7b91
+          submission-angular bc1f61df-22e4-4eb5-9bfc-da642151559f 74a2e034fb8372e9a2a7f45a4d93a654a18ff1441949135e1e31a7e79806cc2fd24050f6eb74bbb580584c204cd329e0b14eb3fc57d4fd3f95fa7079bc8be287
+          submission-vue 18dd47cc-879b-4114-b672-3bef4b6babe7 57384083cdddcd2d27f9ccfb3a4f0e0f2061d91322c896e929856bf748cca97218e463e7edbd49054b9e6a45d9b0bb13efa10a854e82f70a6e0a986f51e5867a
           IDS
+      - name: Install verified npm downloads in an empty project and exercise their public entry points
+        run: |
+          set -eu
+          root="$RUNNER_TEMP/clean"
+          suite=extensions/submission-suite
+          mkdir -p "$root/app"
+          cp -r "$suite/test" "$suite/tsconfig.json" "$root/app/"
+          cp -r web "$root/"
+          jq '{private:true,type:"module",devDependencies:(.devDependencies|del(.["@angular/compiler-cli"]))}' "$suite/package.json" > "$root/app/package.json"
+          cd "$root/app"
+          npm install --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP"/verified/*.tgz
+          node node_modules/typescript/bin/tsc --noEmit
+          node --test --test-concurrency=2 test/{api,client,components,core,formats,langgraph}.test.mjs
   public-consumer:
     runs-on: ubuntu-latest
     timeout-minutes: 8
