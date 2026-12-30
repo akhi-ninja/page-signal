@@ -1,0 +1,18 @@
+{
+  "name": "pagesignal-submissions-vercel",
+  "private": true,
+  "version": "2.1.0-preview.1",
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "verify": "node verify.mjs"
+  },
+  "dependencies": {
+    "@pagesignal/review": "file:vendor/review.tgz",
+    "@pagesignal/sov": "file:vendor/sov.tgz",
+    "@pagesignal/submission": "file:vendor/submission.tgz",
+    "@vercel/blob": "3.0.1"
+  }
+}

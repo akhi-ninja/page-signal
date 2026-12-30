@@ -18,3 +18,20 @@ export interface SubmissionServerOptions {
 }
 
 export declare function createSubmissionServer(options: SubmissionServerOptions): Server;
+
+/** Only use trusted server-owned adapters. The host must enforce expiry and atomic writes. */
+export interface StoredReview {
+  tenant: string;
+  expires: number;
+  session: Pick<import('@pagesignal/review').ReviewSession, 'snapshot' | 'requests' | 'decide' | 'approve' | 'replace' | 'exportReviewed'>;
+}
+export interface SubmissionStore<T extends StoredReview> {
+  create(id: string, tenant: string, expires: number, view: import('@pagesignal/review').ReviewSnapshot, capacity: number): Promise<boolean>;
+  read(id: string, tenant: string): Promise<T | undefined>;
+  /** Compare the stored version with the one in entry. A null snapshot requests deletion. */
+  commit(id: string, entry: T, next: import('@pagesignal/review').ReviewSnapshot | null): Promise<boolean>;
+}
+export declare function createHostedHandler<T extends StoredReview>(
+  options: SubmissionServerOptions,
+  store: SubmissionStore<T>
+): import('node:http').RequestListener;
