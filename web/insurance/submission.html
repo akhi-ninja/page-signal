@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Submission review · PageSignal Insurance</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="./submission/review.css">
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="./"><img src="/pagesignal-icon-84.webp" alt="" width="32" height="32">PageSignal</a>
+      <span class="crumb">Insurance / Submission review</span>
+      <span class="tag preview">2.1 preview</span>
+      <span class="local">In this tab only</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <div>
+        <div class="eyebrow">Commercial property <span id="mode"></span></div>
+        <h1 id="insured">Submission review</h1>
+        <p id="subtitle">Compare an application, supporting documents and a statement of values.</p>
+      </div>
+      <div class="actions">
+        <button id="reset">Clear</button>
+        <button id="sample">Load sample</button>
+        <button class="primary" id="add">Add files</button>
+        <button id="export" disabled>Export JSON</button>
+      </div>
+    </div>
+    <input id="files" type="file" multiple hidden accept=".pdf,.txt,.csv,.xlsx" aria-label="Submission documents">
+    <div id="drop">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 15V3m-5 5 5-5 5 5"/></svg>
+      <span id="drop-label">Drop text PDFs, TXT, XLSX or CSV here</span>
+      <button class="link" id="template">Download SOV template</button>
+    </div>
+    <details id="guide">
+      <summary>File requirements and privacy</summary>
+      <p>Use fictional data for this preview. Files and decisions stay in memory and are lost on refresh. PDF.js loads from jsDelivr for PDF reading. No document content is uploaded. Replacing, adding or removing a file starts a new review revision.</p>
+      <p>Up to 10 files, 5 MiB each, 10 text pages per document and 1,000 schedule rows per submission. Label fields such as “Named insured”, “Effective date” and “Business description” with a colon and a value. Give property details a matching “Location ID” on the same page. Scanned pages require a text layer.</p>
+      <p>Use one table per nonempty sheet, including hidden sheets. Supply distinct IDs, addresses and USD values. Paste formulas as values and remove summary rows. Include a total insured value (TIV) or all three components. Preserve leading zeros with text IDs.</p>
+    </details>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <fieldset id="workspace" hidden>
+      <legend class="sr">Submission workspace</legend>
+      <div class="stats">
+        <div><span>Source files</span><strong id="file-count"></strong></div>
+        <div><span>Locations</span><strong id="locations"></strong></div>
+        <div><span>Total insured value</span><strong id="total"></strong></div>
+        <div><span>Pending review</span><strong id="pending"></strong></div>
+      </div>
+      <nav aria-label="Submission sections">
+        <button data-panel="queue" aria-pressed="true">Discrepancies</button>
+        <button data-panel="schedule" aria-pressed="false">Statement of values</button>
+        <button data-panel="docs" aria-pressed="false">Documents &amp; fields</button>
+        <button data-panel="history" aria-pressed="false">History</button>
+      </nav>
+      <section id="queue" class="panel">
+        <div class="review-grid">
+          <aside>
+            <div class="list-heading"><h2>Review queue</h2><span id="progress"></span></div>
+            <div id="issues"></div>
+            <button id="requests" hidden>Download requests</button>
+          </aside>
+          <article id="inspector" tabindex="-1"></article>
+        </div>
+      </section>
+      <section id="schedule" class="panel pad" hidden></section>
+      <section id="docs" class="panel pad" hidden></section>
+      <section id="history" class="panel pad" hidden></section>
+      <div class="signoff">
+        <label>Reviewer <input id="reviewer" autocomplete="off" maxlength="80" placeholder="Name or initials"></label>
+        <span id="signoff-status"></span>
+        <button class="primary" id="sign" disabled>Mark reviewed</button>
+      </div>
+    </fieldset>
+    <section id="empty" class="panel pad" hidden>
+      <h2>Start a submission</h2>
+      <p>Add a labelled application and an Excel or CSV property schedule. You can add supporting files later.</p>
+    </section>
+    <footer>Preview for fictional data. Verify every source before marking a review complete. No underwriting decision or external submission is made.</footer>
+  </main>
+  <script type="module" src="./submission/app.mjs"></script>
+</body>
+</html>
