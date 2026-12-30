@@ -1,0 +1,279 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PageSignal submission review API",
+    "version": "2.1.0-preview.1",
+    "description": "Single-process preview for fictional data. Use the snapshot version on each mutation. Reviewer and tenant are resolved from the bearer token."
+  },
+  "security": [{"bearer":[]}],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "Check process health",
+        "security": [],
+        "responses": {"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Health"}}}}}
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "operationId": "openapi",
+        "summary": "Read this contract",
+        "security": [],
+        "responses": {"200":{"description":"OpenAPI contract","content":{"application/json":{"schema":{"type":"object"}}}}}
+      }
+    },
+    "/v1/sov": {
+      "post": {
+        "operationId": "readSov",
+        "summary": "Parse a single values-only XLSX or CSV schedule without saving it",
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/File"}}}},
+        "responses": {
+          "200": {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Schedule"}}}},
+          "default": {"$ref":"#/components/responses/Failure"}
+        }
+      }
+    },
+    "/v1/submissions": {
+      "post": {
+        "operationId": "createSubmission",
+        "summary": "Create a submission from up to 10 files",
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Packet"}}}},
+        "responses": {
+          "201": {"description":"Submission created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Submission"}}}},
+          "default": {"$ref":"#/components/responses/Failure"}
+        }
+      }
+    },
+    "/v1/submissions/{id}": {
+      "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+      "get": {
+        "operationId": "getSubmission",
+        "summary": "Read the latest snapshot",
+        "responses": {
+          "200": {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Submission"}}}},
+          "default": {"$ref":"#/components/responses/Failure"}
+        }
+      },
+      "put": {
+        "operationId": "replaceDocuments",
+        "summary": "Replace all documents and invalidate approval",
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Replacement"}}}},
+        "responses": {
+          "200": {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Submission"}}}},
+          "default": {"$ref":"#/components/responses/Failure"}
+        }
+      },
+      "delete": {
+        "operationId": "deleteSubmission",
+        "summary": "Discard a session",
+        "responses": {"204":{"description":"Submission removed"},"default":{"$ref":"#/components/responses/Failure"}},
+        "parameters": [{"name":"version","in":"query","required":true,"schema":{"type":"integer","minimum":1}}]
+      }
+    },
+    "/v1/submissions/{id}/decisions": {
+      "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+      "post": {
+        "operationId": "recordDecision",
+        "summary": "Choose evidence, request a correction or reopen a finding",
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Decision"}}}},
+        "responses": {
+          "200": {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Submission"}}}},
+          "default": {"$ref":"#/components/responses/Failure"}
+        }
+      }
+    },
+    "/v1/submissions/{id}/requests": {
+      "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+      "get": {
+        "operationId": "getRequests",
+        "summary": "Read pending correction text, without contacting anyone",
+        "responses": {
+          "200": {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Requests"}}}},
+          "default": {"$ref":"#/components/responses/Failure"}
+        }
+      }
+    },
+    "/v1/submissions/{id}/approve": {
+      "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+      "post": {
+        "operationId": "approveReview",
+        "summary": "Sign off on the current revision when all issues are resolved",
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Version"}}}},
+        "responses": {
+          "200": {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Submission"}}}},
+          "default": {"$ref":"#/components/responses/Failure"}
+        }
+      }
+    },
+    "/v1/submissions/{id}/export": {
+      "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+      "get": {
+        "operationId": "exportReviewed",
+        "summary": "Export only the currently signed-off revision",
+        "responses": {
+          "200": {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Reviewed"}}}},
+          "default": {"$ref":"#/components/responses/Failure"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {"bearer":{"type":"http","scheme":"bearer"}},
+    "responses": {
+      "Failure": {
+        "description": "400 invalid input, 401 missing identity, 403 forbidden, 404 missing or expired, 405 method, 409 stale version or incomplete review, 413 size, 415 content type, 422 validation, 500 internal, 503 capacity",
+        "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}
+      }
+    },
+    "schemas": {
+      "File": {
+        "type": "object",
+        "required": ["name","base64"],
+        "properties": {
+          "name": {"type":"string","minLength":1,"maxLength":255,"description":"Plain filename ending in .xlsx, .csv, .pdf or .txt"},
+          "base64": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "minLength": 4,
+            "description": "Standard padded base64 without whitespace, up to 5 MiB decoded"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Packet": {
+        "type": "object",
+        "required": ["files"],
+        "properties": {"files":{"type":"array","items":{"$ref":"#/components/schemas/File"},"minItems":1,"maxItems":10}},
+        "additionalProperties": false
+      },
+      "Replacement": {
+        "type": "object",
+        "required": ["version","files"],
+        "properties": {
+          "version": {"type":"integer","minimum":1},
+          "files": {"type":"array","items":{"$ref":"#/components/schemas/File"},"minItems":1,"maxItems":10}
+        },
+        "additionalProperties": false
+      },
+      "Version": {
+        "type": "object",
+        "required": ["version"],
+        "properties": {"version":{"type":"integer","minimum":1}},
+        "additionalProperties": false
+      },
+      "Decision": {
+        "type": "object",
+        "required": ["version","id","action","note"],
+        "properties": {
+          "version": {"type":"integer","minimum":1},
+          "id": {"type":"string","description":"Finding ID from the pending or resolved findings"},
+          "action": {"enum":["select","request","reopen"]},
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Required only for select. Must belong to the finding’s allowed source indexes."
+          },
+          "note": {"type":"string","minLength":1,"maxLength":500}
+        },
+        "additionalProperties": false,
+        "if": {"properties":{"action":{"const":"select"}}},
+        "then": {"required":["index"]},
+        "else": {"not":{"required":["index"]}}
+      },
+      "LocationRow": {
+        "type": "object",
+        "required": ["sheet","row","location","address","building","contents","bi","total","raw","columns"],
+        "properties": {
+          "sheet": {"type":"string"},
+          "row": {"type":"integer","minimum":1},
+          "location": {"type":"string"},
+          "address": {"type":"string"},
+          "building": {"type":["integer","null"],"minimum":0,"description":"USD cents"},
+          "contents": {"type":["integer","null"],"minimum":0,"description":"USD cents"},
+          "bi": {"type":["integer","null"],"minimum":0,"description":"USD cents"},
+          "total": {"type":["integer","null"],"minimum":0,"description":"USD cents"},
+          "raw": {"type":"object"},
+          "columns": {"type":"object"}
+        },
+        "additionalProperties": false
+      },
+      "Schedule": {
+        "type": "object",
+        "required": ["rows"],
+        "properties": {"rows":{"type":"array","items":{"$ref":"#/components/schemas/LocationRow"}}},
+        "additionalProperties": false
+      },
+      "Finding": {
+        "type": "object",
+        "required": ["id","title","status","sources","allowed"],
+        "properties": {
+          "id": {"type":"string"},
+          "title": {"type":"string"},
+          "detail": {"type":"string"},
+          "status": {"enum":["open","requested","resolved"]},
+          "sources": {"type":"array","items":{"type":"object"}},
+          "allowed": {"type":"array","items":{"type":"integer","minimum":0}},
+          "decision": {"type":"object"}
+        },
+        "additionalProperties": true
+      },
+      "Requests": {"type":"object","required":["text"],"properties":{"text":{"type":"string"}},"additionalProperties":false},
+      "Health": {"type":"object","required":["ok"],"properties":{"ok":{"const":true}},"additionalProperties":false},
+      "ReviewResult": {
+        "type": "object",
+        "required": ["count","total","fields","locations","findings"],
+        "properties": {
+          "count": {"type":["integer","null"]},
+          "total": {"type":["integer","null"],"minimum":0,"description":"USD cents"},
+          "fields": {"type":"object"},
+          "locations": {"type":"array","items":{"type":"object"}},
+          "findings": {"type":"array","items":{"$ref":"#/components/schemas/Finding"}}
+        },
+        "additionalProperties": true
+      },
+      "Submission": {
+        "type": "object",
+        "required": ["id","version","revision","documents","result","pending","history","signoff"],
+        "properties": {
+          "id": {"type":"string","format":"uuid"},
+          "version": {"type":"integer","minimum":1},
+          "revision": {"type":"integer","minimum":1},
+          "documents": {"type":"array","items":{"type":"object"}},
+          "result": {"$ref":"#/components/schemas/ReviewResult"},
+          "pending": {"type":"array","items":{"$ref":"#/components/schemas/Finding"}},
+          "history": {"type":"array","items":{"type":"object"}},
+          "signoff": {"type":["object","null"]}
+        },
+        "additionalProperties": true
+      },
+      "Reviewed": {
+        "type": "object",
+        "required": ["schema","status","currency","amountUnit","total","history","reviewed"],
+        "properties": {
+          "schema": {"type":"string"},
+          "status": {"const":"reviewed"},
+          "currency": {"const":"USD"},
+          "amountUnit": {"const":"cents"},
+          "total": {"type":["integer","null"],"minimum":0,"description":"USD cents"},
+          "history": {"type":"array","items":{"type":"object"}},
+          "reviewed": {"type":"object"}
+        },
+        "additionalProperties": true
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": ["code","message"],
+            "properties": {"code":{"type":"string"},"message":{"type":"string"}},
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

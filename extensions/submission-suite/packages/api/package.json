@@ -1,0 +1,36 @@
+{
+  "name": "@pagesignal/submission-api",
+  "version": "2.1.0-preview.1",
+  "description": "Isolated submission REST reference service",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.14"
+  },
+  "types": "./index.d.ts",
+  "main": "./index.mjs",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs"
+    },
+    "./openapi.json": "./openapi.json"
+  },
+  "files": [
+    "*.mjs",
+    "*.d.ts",
+    "openapi.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@pagesignal/submission": "2.1.0-preview.1",
+    "@pagesignal/review": "2.1.0-preview.1",
+    "@pagesignal/sov": "2.1.0-preview.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/akhi-ninja/page-signal.git",
+    "directory": "extensions/submission-suite/packages/api"
+  }
+}

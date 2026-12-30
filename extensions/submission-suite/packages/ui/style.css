@@ -1,0 +1,51 @@
+.ps-review {
+  --ps-line: #dadeec;
+  --ps-accent: #5334ba;
+  background: white;
+  color: #202340;
+  font: 400 0.95rem/1.5 system-ui, sans-serif;
+  border: 1px solid var(--ps-line);
+  border-radius: 0.8rem;
+  padding: clamp(0.8rem, 2vw, 1.5rem);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ps-review * { box-sizing: border-box }
+.ps-review h2 { margin: 0; line-height: 1.25 }
+.ps-review p { margin-block: 0.6rem; color: #4b526c }
+.ps-review small { display: block; font-weight: 500; color: #505975 }
+.ps-review details { margin-block: 0.5rem }
+.ps-review summary { cursor: pointer; color: var(--ps-accent); font-weight: 600 }
+.ps-review dt { font-weight: 600 }
+.ps-review dd { margin: 0.25rem 0 0.8rem }
+.ps-review .ps-table { overflow: auto; max-height: 25rem; margin-block: 0.5rem }
+.ps-review table { text-align: left; border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums }
+.ps-review caption { font-weight: 600; text-align: left; padding: 0.6rem 0 }
+.ps-review thead { background: #f4f5fb }
+.ps-review th, .ps-review td { min-width: 8rem; padding: 0.65rem; vertical-align: top; border-bottom: 1px solid var(--ps-line) }
+.ps-review fieldset { padding: 0.8rem; border-radius: 0.6rem; border: 1px solid var(--ps-line); min-width: 0; margin: 0.8rem 0 }
+.ps-review legend { font-weight: 650; font-size: 1.1rem; max-width: 100% }
+.ps-review .ps-choice { display: flex; align-items: flex-start; gap: 0.6rem; border: 1px solid var(--ps-line); border-radius: 0.6rem; padding: 0.7rem; margin-bottom: 0.7rem }
+.ps-review label.ps-choice { cursor: pointer }
+.ps-review .ps-choice:has(:checked) { background: #f4f0ff; border-color: var(--ps-accent) }
+.ps-review .ps-source { display: grid; min-width: 0; gap: 0.25rem }
+.ps-review .ps-source span { white-space: pre-wrap }
+.ps-review input { accent-color: var(--ps-accent); flex-shrink: 0 }
+.ps-review button, .ps-review select, .ps-review textarea {
+  font: inherit;
+  color: inherit;
+  min-height: 2.6rem;
+  background: white;
+  max-width: 100%;
+  border: 1px solid #a2a8c0;
+  border-radius: 0.45rem;
+  padding: 0.5rem 0.75rem;
+  margin: 0.4rem 0.5rem 0 0;
+}
+.ps-review select, .ps-review textarea { width: 100%; display: block; resize: vertical }
+.ps-review button { font-weight: 600; cursor: pointer }
+.ps-review button:first-of-type:enabled { background: var(--ps-accent); color: white; border-color: var(--ps-accent) }
+.ps-review button:disabled { cursor: default; color: #606981; background: #f1f2f6 }
+.ps-review :focus-visible { outline: 3px solid #375bbe; outline-offset: 2px }
+.ps-review .ps-message:not(:empty) { padding: 0.6rem; color: #342975; background: #f4f1ff }
+.ps-review .ps-message:empty { margin: 0 }

@@ -1,0 +1,33 @@
+{
+  "name": "@pagesignal/review",
+  "version": "2.1.0-preview.1",
+  "description": "Versioned human review and discrepancy resolution",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.14"
+  },
+  "types": "./index.d.ts",
+  "main": "./index.mjs",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs"
+    }
+  },
+  "files": [
+    "*.mjs",
+    "*.d.ts",
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@pagesignal/submission": "2.1.0-preview.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/akhi-ninja/page-signal.git",
+    "directory": "extensions/submission-suite/packages/review"
+  }
+}
