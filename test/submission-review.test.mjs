@@ -188,3 +188,20 @@ test('zero is a supported total, while aggregate overflow fails even if the rows
   assert.throws(() => review.change(overflow), /safe/);
   assert.equal(review.exportReviewed().total, 0);
 });
+
+test('a matching supplement can supply missing location TIV without bypassing component checks', async () => {
+  const review = new Submission();
+  const row = 'A,1 Main St,100,,,';
+  review.change(await packet(row, 'Location ID: A\nLocation TIV: 120.50'));
+  assert.equal(review.pending.length, 0);
+  review.approveReview('AB');
+  const exported = review.exportReviewed();
+  assert.equal(exported.total, 12050);
+  assert.equal(exported.locations[0].fields.locationTotal.sources[0].document, 'app.txt');
+  review.change(await packet(row, 'Location ID: A\nLocation TIV: 90'));
+  assert.equal(review.result.total, null);
+  assert.ok(review.pending.some(f => f.id === 'row:0:subtotal'));
+  review.change(await packet(row, 'Location ID: B\nLocation TIV: 120.50'));
+  assert.ok(review.pending.some(f => f.id === 'row:0:incomplete'));
+  assert.throws(() => review.approveReview('AB'));
+});

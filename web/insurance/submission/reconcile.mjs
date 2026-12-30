@@ -157,14 +157,16 @@ export function reconcile(documents, decisions = new Map()) {
         if (computedOnly) sources.unshift({
           evidence: 'Building + contents + business income', value: calculated, calculated: true
         });
-        if (!sources.length && !components.some(k => review[k].sources.length && review[k].value === null)) {
-          issue(scope + ':incomplete', 'Incomplete values · ' + name,
-            'Provide a schedule TIV or all three components. Use an explicit zero for no exposure.',
-            components.map(k => cellSource(row, k)));
-        }
       }
       review[key] = compare(scope, key, labels[key] + ' · ' + name, key === 'propertyAddress', sources, computedOnly);
       if (key === 'locationTotal' && !computedOnly) {
+        // Check completeness only after matching the row to declarations on document pages.
+        const disputed = components.some(k => review[k].sources.length && review[k].value === null);
+        if (!review[key].sources.length && !disputed) {
+          issue(scope + ':incomplete', 'Incomplete values · ' + name,
+            'Provide a location TIV or all three components. Use an explicit zero for no exposure.',
+            components.map(k => cellSource(row, k)));
+        }
         const known = components.map(k => review[k].value).filter(n => n !== null);
         const minimum = sum(known);
         if (review[key].value !== null && minimum !== null && review[key].value < minimum) {
@@ -174,7 +176,7 @@ export function reconcile(documents, decisions = new Map()) {
           review[key].value = null;
           delete review[key].selected;
         }
-        if (components.some(k => review[k].sources.length && review[k].value === null)) {
+        if (disputed) {
           review[key].value = null;
           delete review[key].selected;
         }
