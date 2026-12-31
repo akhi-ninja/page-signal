@@ -65,7 +65,7 @@ Successful writes return the new snapshot except for deletion. Use its `version`
 
 ## Preview boundaries
 
-- One process, four concurrent requests, up to 16 sessions by default and 256 history entries per session. Each session expires 15 minutes after creation by default. Restarting the process discards all sessions. Capacity exhaustion returns 503.
+- One process, four concurrent requests, up to 16 sessions by default and 256 history entries per session. The server reserves one entry per unresolved finding and one for approval. The initial upload uses one entry, leaving room for at most 254 open findings. An upload or edit that would exceed this budget returns `409 HISTORY_LIMIT` without modifying the existing case. Each session expires 15 minutes after creation by default. Restarting the process discards all sessions. Capacity exhaustion returns 503.
 - Up to 10 files of 5 MiB each. The encoded JSON request limit is 16 MiB for submission uploads, 8 MiB for SOV and 32 KiB for review operations.
 - Use labelled text PDFs or TXT and values-only XLSX or CSV schedules. Review supports up to 1,000 locations. Scans need a text layer. Unsupported data returns 422 and leaves the previous revision intact.
 - Use synthetic files on loopback. Before serving real users, provide TLS, managed authentication, upload isolation, rate controls, persistent tenant storage and retention policies. This preview has no carrier connection, binding authority or durable audit trail.

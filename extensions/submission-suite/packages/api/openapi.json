@@ -122,7 +122,7 @@
     "securitySchemes": {"bearer":{"type":"http","scheme":"bearer"}},
     "responses": {
       "Failure": {
-        "description": "400 invalid input, 401 missing identity, 403 forbidden, 404 missing or expired, 405 method, 409 stale version or incomplete review, 413 size, 415 content type, 422 validation, 500 internal, 503 capacity",
+        "description": "400 invalid input, 401 missing identity, 403 forbidden, 404 missing or expired, 405 method, 409 stale version, incomplete review or insufficient history capacity (HISTORY_LIMIT), 413 size, 415 content type, 422 validation, 500 internal, 503 capacity",
         "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}
       }
     },

@@ -1,10 +1,9 @@
 import { createHostedHandler } from '../service/index.mjs';
 import { store, cleanup } from '../blob.mjs';
+import { configuredPrincipals } from '../principals.mjs';
 
-const { PAGESIGNAL_TOKEN, PAGESIGNAL_TENANT, PAGESIGNAL_ACTOR, CRON_SECRET } = process.env;
-const handle = createHostedHandler({
-  principals: [{ tenant: PAGESIGNAL_TENANT, actor: PAGESIGNAL_ACTOR, token: PAGESIGNAL_TOKEN }]
-}, store);
+const { CRON_SECRET } = process.env;
+const handle = createHostedHandler({ principals: configuredPrincipals(process.env) }, store);
 
 export default async function handler(req, res) {
   const url = new URL(req.url, 'https://localhost');
