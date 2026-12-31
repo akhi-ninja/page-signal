@@ -4,7 +4,8 @@ import { parseCents } from '@pagesignal/sov';
 import { createPdfReader, parseDocument, reconcile } from '@pagesignal/submission';
 import { exampleFiles, importDocuments, type SubmissionDocument } from '@pagesignal/submission/node';
 import { ReviewSession, type ReviewedSubmission } from '@pagesignal/review';
-import { createSubmissionServer } from '@pagesignal/submission-api';
+import { createSubmissionServer, createHostedHandler } from '@pagesignal/submission-api';
+import { createDurableStore, type ConditionalStorage } from '@pagesignal/submission-api/durable';
 import { createSubmissionClient } from '@pagesignal/submission-client';
 import { createSubmissionWorkflow } from '@pagesignal/submission-langgraph';
 import { mountSubmissionReview } from '@pagesignal/submission-ui';
@@ -40,3 +41,8 @@ parseCents('0');
 parseDocument([['Named insured: Example']]);
 reconcile(packet);
 createPdfReader(await import('pdfjs-dist/legacy/build/pdf.mjs'));
+
+declare const storage: ConditionalStorage;
+const durable = createDurableStore(storage, { auditDays: 30 });
+createHostedHandler({ principals: [], uploadsPerMinute: 15, requestsPerMinute: 90 }, durable);
+const deleted: number = await durable.cleanup();

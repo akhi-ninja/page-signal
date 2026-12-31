@@ -4,7 +4,7 @@ Use these preview packages to import commercial property submissions, compare va
 
 ## Install from npm
 
-Use Node.js 24.14 or later. **Specify the version or the `@preview` tag on every submission package.** An untagged install currently selects the empty `0.0.0-stage` placeholder. For example, `npm install @pagesignal/submission@preview` installs the current preview. The commands below pin the tested release.
+Use Node.js 24.14 or later. **Specify the version or the `@preview` tag on every submission package.** An untagged install currently selects the empty `0.0.0-stage` placeholder. For example, `npm install @pagesignal/submission@preview` installs the current preview. The server patch below requires npm approval before installation. Use the local tarball until it is public.
 
 ### Import and review a sample
 
@@ -32,7 +32,7 @@ Choose the command for your application. npm installs each package's dependencie
 
 ```sh
 # Standalone REST server and typed client
-npm install --save-exact @pagesignal/submission-api@2.1.0-preview.1 @pagesignal/submission-client@2.1.0-preview.1
+npm install --save-exact @pagesignal/submission-api@2.1.0-preview.2 @pagesignal/submission-client@2.1.0-preview.1
 
 # LangGraph workflow with the matching runtime for importing MemorySaver
 npm install --save-exact @pagesignal/submission-langgraph@2.1.0-preview.1 @langchain/langgraph@1.7.5
@@ -101,4 +101,4 @@ For an embed, add the UI and desired framework tarballs to that install, along w
 
 - Use 1–10 distinct, labelled TXT or text PDF files and values-only XLSX or CSV schedules, up to 5 MiB each. The preview handles up to 10 pages per text document and 1,000 property rows. Image-only scans need OCR upstream. Formulas and macro-enabled workbooks are rejected.
 - USD amounts are integer cents. The calculated total remains provisional through review. Correction requests are recorded locally. An unresolved finding blocks signoff. New evidence resets approval. Stale edits fail so the user can check the new values first.
-- The local REST server keeps sessions in memory for 15 minutes by default. Restarting it clears them. The hosted preview stores sessions in a private Blob store with a 15-minute access window. The host manages access and retention for LangGraph checkpoints. Real submissions require durable tenant storage, managed identity, TLS, upload isolation, rate limits and an audit policy. The packages do not bind coverage or contact carriers.
+- The local REST server keeps sessions in memory for 15 minutes by default. Restarting it clears them. The hosted preview stores sessions in a private Blob store with a 15-minute access window. The host manages access and retention for LangGraph checkpoints. The [durable server adapter](packages/api/README.md) adds tenant quotas, worker limits and retained audit receipts. Real submissions still require managed identity, TLS, isolated processing and operator approval of retention and recovery controls. The packages do not bind coverage or contact carriers.

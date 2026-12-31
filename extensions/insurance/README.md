@@ -11,7 +11,7 @@ node --test extensions/insurance/*.test.mjs
 npm install ./extensions/insurance
 ```
 
-For an external application, use an absolute path to the cloned extension. Registry publication is not verified.
+For an external application, use an absolute path to the cloned extension. The [public 0.1.0 preview](https://www.npmjs.com/package/@pagesignal/insurance/v/0.1.0) predates the risk intelligence module and TypeScript declarations.
 
 ## Module map
 
@@ -27,6 +27,7 @@ For an external application, use an absolute path to the cloned extension. Regis
 | /entity-resolution | Entity resolution utilities |
 | /clearance | Submission clearance utilities |
 | /vehicle | Vehicle processing |
+| /unified | Combined application and loss history review |
 | /appetite | Configured line and revenue screening |
 | /risk-intelligence | [Business descriptions, operating activities and similar examples](RISK-INTELLIGENCE.md) |
 
@@ -52,3 +53,12 @@ Extraction -> evidence adapter -> normalization -> domain records -> customer-ow
 Structured SOV schedules, comprehensive product models, appetite and authority rules, orchestration, insurance REST API, SDKs and workbenches remain future work. Commercial P&C first; personal auto, health and life require separate domain contexts.
 
 See [release notes](RELEASE_NOTES.md), [commercial profiles](COMMERCIAL.md) and [domain contracts](DOMAIN.md).
+
+
+## Check TypeScript integration
+
+The source package includes an ESM declaration for every public import path. With the repository dependencies installed, run the compile-only consumer from the repository root.
+
+```sh
+npx tsc --strict --noEmit --target ES2022 --module NodeNext extensions/insurance/types-consumer.mts
+```

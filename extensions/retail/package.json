@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "license": "MIT",
+  "types": "./index.d.mts",
   "exports": {
     ".": "./index.mjs",
     "./procurement": "./procurement.mjs",
@@ -17,6 +18,7 @@
   },
   "files": [
     "*.mjs",
+    "*.d.mts",
     "!*.test.mjs",
     "*.md",
     "LICENSE",

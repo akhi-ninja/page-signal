@@ -7,7 +7,7 @@ import { exampleFiles } from '@pagesignal/submission';
 import { createSubmissionClient } from '@pagesignal/submission-client';
 import { createHostedHandler, createSubmissionServer } from '@pagesignal/submission-api';
 import { configuredPrincipals } from '../deploy/principals.mjs';
-import { restore } from '../deploy/session.mjs';
+import { restore } from '../packages/api/session.mjs';
 
 function storage() {
   const records = new Map();
@@ -35,7 +35,7 @@ function storage() {
 
 async function instance(t, tenant, store) {
   const token = randomUUID();
-  const options = { principals: [{ tenant, actor: 'Reviewer', token }], maxSessions: 1 };
+  const options = { principals: [{ tenant, actor: 'Reviewer', token }], maxSessions: 1, requestsPerMinute: 600, uploadsPerMinute: 300 };
   const server = store ? createServer(createHostedHandler(options, store)) : createSubmissionServer(options);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');

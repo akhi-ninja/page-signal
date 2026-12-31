@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "PageSignal submission review API",
-    "version": "2.1.0-preview.1",
-    "description": "Single-process preview for fictional data. Use the snapshot version on each mutation. Reviewer and tenant are resolved from the bearer token."
+    "version": "2.1.0-preview.2",
+    "description": "Review API preview for fictional data. Each tenant defaults to 16 active sessions, 120 requests and 20 uploads per rolling minute. Use the snapshot version on each mutation. Reviewer and tenant are resolved from the bearer token."
   },
   "security": [{"bearer":[]}],
   "paths": {
@@ -122,7 +122,7 @@
     "securitySchemes": {"bearer":{"type":"http","scheme":"bearer"}},
     "responses": {
       "Failure": {
-        "description": "400 invalid input, 401 missing identity, 403 forbidden, 404 missing or expired, 405 method, 409 stale version, incomplete review or insufficient history capacity (HISTORY_LIMIT), 413 size, 415 content type, 422 validation, 500 internal, 503 capacity",
+        "description": "400 invalid input, 401 missing identity, 403 forbidden, 404 missing or expired, 405 method, 409 stale version, incomplete review or insufficient history capacity (HISTORY_LIMIT), 413 size, 415 content type, 422 validation or parser limit, 429 tenant rate limit, 500 internal, 503 capacity or parser unavailable",
         "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}
       }
     },

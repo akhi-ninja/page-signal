@@ -1,6 +1,6 @@
 {
   "name": "@pagesignal/submission-api",
-  "version": "2.1.0-preview.1",
+  "version": "2.1.0-preview.2",
   "description": "Isolated submission REST reference service",
   "type": "module",
   "license": "MIT",
@@ -13,6 +13,10 @@
     ".": {
       "types": "./index.d.ts",
       "import": "./index.mjs"
+    },
+    "./durable": {
+      "types": "./durable.d.ts",
+      "import": "./durable.mjs"
     },
     "./openapi.json": "./openapi.json"
   },

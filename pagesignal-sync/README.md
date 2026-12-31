@@ -28,7 +28,7 @@ Run `docker compose up --build` in this folder. The sample server binds to local
 
 ## Use the TypeScript API
 
-Install the developer preview with `npm install @pagesignal/sync`.
+Install the developer preview with `npm install @pagesignal/sync@0.1.3`.
 
 ```ts
 import { SyncDatabase, httpTransport } from '@pagesignal/sync';
