@@ -1,4 +1,4 @@
-import { put, get, del, list, BlobPreconditionFailedError, BlobNotFoundError } from '@vercel/blob';
+import { put, get, head, del, list, BlobPreconditionFailedError, BlobNotFoundError } from '@vercel/blob';
 import { createDurableStore } from './service/durable.mjs';
 
 const options = { access: 'private', addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 60 };
@@ -6,9 +6,11 @@ const options = { access: 'private', addRandomSuffix: false, contentType: 'appli
 const storage = {
   async read(path) {
     try {
+      // Snapshot the storage version before reading. A compressed download
+      // may carry a different HTTP entity tag from the stored object.
+      const { etag } = await head(path);
       const result = await get(path, { access: 'private', useCache: false });
       if (!result) return;
-      const etag = result.blob.etag;
       if (!etag) throw Error('Missing storage version.');
       return { value: await new Response(result.stream).json(), etag };
     } catch (error) {
@@ -19,7 +21,7 @@ const storage = {
     try {
       await put(path, JSON.stringify(value), {
         ...options,
-        ...(etag ? { ifMatch: etag } : {}),
+        ...(etag ? { allowOverwrite: true, ifMatch: etag } : {}),
         // Idle quota ledgers expire after even the longest possible lease.
         ...(path.startsWith('submission-quota-v1/') ? { ttlDays: 2 } : {}),
         ...(path.startsWith('submission-audit-v1/') ? {
