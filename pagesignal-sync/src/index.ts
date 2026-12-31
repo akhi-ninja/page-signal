@@ -3,7 +3,7 @@ import Dexie, { liveQuery, type Table } from 'dexie';
 export type Value = Record<string, unknown>;
 export type Change = { collection: string; id: string; revision: string; value: Value | null };
 export type Mutation = Change & { expected: string | null };
-export type Conflict = { local: Mutation; remote: Change | null };
+export type Conflict = { local: Mutation; remote: Change | null; reason?: 'mutation_too_large' };
 type CheckpointProof = { history?: string; revision?: string };
 
 export type Transport = {
@@ -21,6 +21,9 @@ export class SyncRequestError extends Error {
   readonly status: number;
 }
 
+// Only size failures from the built-in HTTP push have per-record recovery semantics.
+class MutationTooLarge extends SyncRequestError {}
+
 export type SyncStatus =
   | { state: 'idle' | 'offline' | 'syncing' }
   | { state: 'retrying'; delayMs: number; error: unknown }
@@ -28,11 +31,14 @@ export type SyncStatus =
 
 export function httpTransport(url: string, token: () => string): Transport {
   async function request(path: string, signal?: AbortSignal, body?: Mutation) {
+    const payload = body && JSON.stringify(body);
+    if (payload && new TextEncoder().encode(payload).byteLength > 64 * 1024) throw new MutationTooLarge(413);
     const response = await fetch(new URL(path, url), {
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
       headers: { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' },
-      ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}),
+      ...(payload ? { method: 'POST', body: payload } : {}),
     });
+    if (payload && response.status === 413) throw new MutationTooLarge(413);
     if (!response.ok) throw new SyncRequestError(response.status);
     return response.json();
   }
@@ -216,8 +222,8 @@ export class SyncDatabase<Schema extends Record<string, Value>> {
     };
   }
 
-  sync(transport: Transport, signal?: AbortSignal) {
-    return navigator.locks.request(`pagesignal-sync:${this.name}`, { signal }, async () => {
+  async sync(transport: Transport, signal?: AbortSignal): Promise<void> {
+    await navigator.locks.request(`pagesignal-sync:${this.name}`, { signal }, async () => {
       signal?.throwIfAborted();
       if (transport.checkpointRecovery) await this.pullChanges(transport, signal);
 
@@ -226,19 +232,32 @@ export class SyncDatabase<Schema extends Record<string, Value>> {
         const key: [string, string] = [mutation.collection, mutation.id];
         if (!(await this.pending.get(order!))) continue;
         signal?.throwIfAborted();
-        const result = await transport.push(mutation, signal);
+        let result: Awaited<ReturnType<Transport['push']>> | MutationTooLarge;
+        try {
+          result = await transport.push(mutation, signal);
+        } catch (error) {
+          if (!(error instanceof MutationTooLarge)) throw error;
+          result = error;
+        }
         signal?.throwIfAborted();
         await this.db.transaction('rw', [this.remote, this.pending, this.conflicts], async () => {
-          if (result.ok) {
+          if (!(result instanceof MutationTooLarge) && result.ok) {
             await this.remote.put({ collection: mutation.collection, id: mutation.id, revision: mutation.revision, value: mutation.value });
             await this.pending.delete(order!);
           } else {
             const edits = this.pending.where('[collection+id]').equals(key);
             const latest = (await edits.sortBy('order')).at(-1)!;
             const { order: _order, ...local } = latest;
-            await this.conflicts.put({ collection: mutation.collection, id: mutation.id, local, remote: result.remote });
-            if (result.remote) await this.remote.put(result.remote);
-            else await this.remote.delete(key);
+            const conflict = { collection: mutation.collection, id: mutation.id, local };
+            if (result instanceof MutationTooLarge) {
+              // A size rejection says nothing about the remote record. Keep the last pulled version.
+              const remote = await this.remote.get(key) ?? null;
+              await this.conflicts.put({ ...conflict, remote, reason: 'mutation_too_large' });
+            } else {
+              await this.conflicts.put({ ...conflict, remote: result.remote });
+              if (result.remote) await this.remote.put(result.remote);
+              else await this.remote.delete(key);
+            }
             await edits.delete();
           }
         });

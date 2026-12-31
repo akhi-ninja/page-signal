@@ -18,7 +18,7 @@ export function add() {
   return inventory.put('Widget', { quantity: 1 });
 }
 
-export function sync() {
+export function sync(): Promise<void> {
   const token = window.prompt('Enter the demo server token', sessionStorage.getItem('sync-token') ?? 'local-demo');
   if (token === null) return Promise.resolve();
   sessionStorage.setItem('sync-token', token);

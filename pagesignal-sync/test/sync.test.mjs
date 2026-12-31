@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
-import { SyncDatabase, SyncRequestError } from '../src/index.ts';
+import { SyncDatabase, SyncRequestError, httpTransport } from '../src/index.ts';
 import { applyMutation, demoScope, pull, pullWithCheckpoint, schema } from '../server/store.mjs';
 
 Object.defineProperty(navigator, 'locks', {
@@ -39,7 +39,7 @@ test('offline reload, retry, conflict recovery, and tombstones across clients', 
       throw new Error('response lost after commit');
     },
   }), /response lost/);
-  await left.sync(transport);
+  assert.equal(await left.sync(transport), undefined);
   assert.equal((await transport.pull('0')).changes.length, 1);
   await right.sync(transport);
   assert.equal(await quantity(remote), 1);
@@ -247,4 +247,81 @@ test('rewound and reused checkpoints rebuild the cache while retaining queued ed
   await db.sync(transport);
   assert.equal((await items.list()).records.find(({ id }) => id === 'a').value.quantity, 3);
   assert.deepEqual((await items.list()).conflicts, []);
+});
+
+test('HTTP sync preserves oversized edits across reload and lets unrelated writes through', async (t) => {
+  const old = new SyncDatabase('large-writes');
+  const oversized = { text: '界'.repeat(22000) }; // Less than 64 KiB in characters, more in UTF-8.
+  await old.collection('notes').put('existing', oversized);
+  old.close();
+
+  const db = new SyncDatabase('large-writes');
+  t.after(() => db.close());
+  const notes = db.collection('notes');
+  await notes.put('new', oversized);
+  await notes.put('new', { text: 'latest local draft' });
+  await notes.put('other', { text: 'ok' });
+  const base = { collection: 'notes', id: 'existing', revision: crypto.randomUUID(), value: { text: 'server' } };
+  const sent = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url.pathname === '/pull') {
+      return Response.json({ cursor: '1', changes: url.searchParams.get('cursor') === '0' ? [base] : [] });
+    }
+    sent.push(JSON.parse(options.body));
+    return Response.json({ ok: true });
+  });
+  const transport = httpTransport('https://sync.example', () => 'demo');
+  await db.sync(transport);
+  assert.deepEqual(sent.map(edit => edit.id), ['other']);
+  const { records, conflicts } = await notes.list();
+  assert.deepEqual(records.find(record => record.id === 'existing').value, base.value);
+  assert.equal(conflicts.length, 2);
+  const existing = conflicts.find(conflict => conflict.id === 'existing');
+  assert.equal(existing.reason, 'mutation_too_large');
+  assert.deepEqual(existing.local.value, oversized);
+  assert.deepEqual(existing.remote, base);
+  const fresh = conflicts.find(conflict => conflict.id === 'new');
+  assert.equal(fresh.remote, null);
+  assert.equal(fresh.local.value.text, 'latest local draft');
+
+  await notes.resolve('existing', { text: 'shorter' });
+  await notes.resolve('new', fresh.local.value);
+  await db.sync(transport);
+  assert.equal(sent[1].expected, base.revision);
+  assert.equal(sent[1].value.text, 'shorter');
+  assert.equal(sent[2].expected, null);
+  assert.equal(sent[2].value.text, 'latest local draft');
+  assert.deepEqual((await notes.list()).conflicts, []);
+});
+
+test('only a built-in HTTP push size error becomes a recoverable conflict', async (t) => {
+  const db = new SyncDatabase('http-status');
+  t.after(() => db.close());
+  const notes = db.collection('notes');
+  await notes.put('a', { text: 'retain me' });
+  const custom = {
+    push: async () => { throw new SyncRequestError(413); },
+    pull: async cursor => ({ cursor, changes: [] }),
+  };
+  await assert.rejects(db.sync(custom), { status: 413 });
+  const transport = httpTransport('https://sync.example', () => 'demo');
+  let failPull = true;
+  let status = 503;
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (url.pathname === '/pull') {
+      return failPull ? new Response(null, { status: 413 }) : Response.json({ cursor: '0', changes: [] });
+    }
+    return new Response(null, { status });
+  });
+  await assert.rejects(db.sync(transport), { status: 413 });
+  failPull = false;
+  await assert.rejects(db.sync(transport), { status: 503 });
+  assert.deepEqual((await notes.list()).conflicts, []);
+  status = 413;
+  await db.sync(transport);
+  const [conflict] = (await notes.list()).conflicts;
+  assert.equal(conflict.reason, 'mutation_too_large');
+  assert.equal(conflict.local.value.text, 'retain me');
+  await notes.resolve('a');
+  assert.deepEqual(await notes.list(), { records: [], conflicts: [] });
 });
