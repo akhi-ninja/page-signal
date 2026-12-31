@@ -1,0 +1,131 @@
+name: Publish four isolated PageSignal patches
+on:
+  push:
+    branches: ['release/pagesignal-four-patches-npm']
+    paths: ['.github/workflows/publish-pagesignal-four-patches.yml']
+permissions:
+  contents: read
+concurrency:
+  group: pagesignal-four-patches
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'akhi-ninja/page-signal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: '4524ac6031b1ae191aab695f0d1fab3d88f42f08'
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build and test the four targets without credentials
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/packed"
+          mkdir "$out"
+          (cd pagesignal-sync && npm ci --ignore-scripts && npm test && npm run build:sdk)
+          node --test extensions/healthcare/*.test.mjs
+          for path in pagesignal-sync extensions/orchestrator extensions/healthcare; do
+            npm pack "./$path" --pack-destination="$out" --ignore-scripts
+          done
+          cd extensions/submission-suite
+          npm ci --ignore-scripts
+          npm run verify
+          cp artifacts/pagesignal-submission-api-2.1.0-preview.2.tgz "$out/"
+      - name: Exercise exact fixes in a fresh project with the public client
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/consumer"
+          cp scripts/verify-extension-fixes.mjs "$RUNNER_TEMP/consumer"
+          cd "$RUNNER_TEMP/consumer"
+          echo '{"private":true,"type":"module"}' > package.json
+          npm install --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP"/packed/*.tgz fake-indexeddb@6.2.5 @langchain/langgraph@1.7.5 @pagesignal/submission-client@2.1.0-preview.1
+          node verify-extension-fixes.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-four
+          path: ${{ runner.temp }}/packed/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    needs: build
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-four
+      - name: Verify independently built SHA-512 hashes and exact package allowlist
+        run: |
+          set -euo pipefail
+          test "$(find . -name '*.tgz' | wc -l)" -eq 4
+          sha512sum *.tgz
+          sha512sum --check <<'SUMS'
+          00de321a07f17c9f5c0ea4fbccb6caa60c3e2bb8416b0116252037b5b7a19ec556be1e453d0e7c31379ff3a7a6cca42342559d3a2bb9bb5d6cc0e50a4c3d854d  pagesignal-healthcare-0.1.1.tgz
+          9ceaa1a9fa58a7231de2d608456c8da590857ed315f5ad9a30efd911d5f00ccae30fcaa8151fc7ae58e9e03b4972a52c6454a9543eee10f0783af17a99a369d5  pagesignal-orchestrator-0.1.2.tgz
+          293d4cf7648249374cea90ef8b2620002a159daff978f4f0864dba780cdb316ee04bff6872528c2d646e1ae811f817e509b475cabeaa4783bcefa11ae216937a  pagesignal-submission-api-2.1.0-preview.2.tgz
+          77375ced842745ab4f5dde44506a6c062fffd90dbab86ab044ad2c963ecbac4a7840ab0c5ec071b787e22f2bf18cc4f6f695096769545ac0f6b837752e2ad83b  pagesignal-sync-0.1.3.tgz
+          SUMS
+          cat > "$RUNNER_TEMP/allowlist" <<'NAMES'
+          sync 0.1.3 latest 0.1.2
+          orchestrator 0.1.2 latest 0.1.1
+          healthcare 0.1.1 preview 0.1.0
+          submission-api 2.1.0-preview.2 preview 2.1.0-preview.1
+          NAMES
+          while read -r name version tag previous; do
+            file="./pagesignal-$name-$version.tgz"
+            tar xOf "$file" package/package.json | jq -e --arg pkg "@pagesignal/$name" --arg v "$version" '.name == $pkg and .version == $v and (.private != true) and ((.publishConfig.registry // "https://registry.npmjs.org") == "https://registry.npmjs.org")' >/dev/null
+            current=$(npm view "@pagesignal/$name@$tag" version --prefer-online)
+            [[ "$current" == "$previous" || "$current" == "$version" ]] || exit 1
+          done < "$RUNNER_TEMP/allowlist"
+      - name: Publish the four approved patches and verify registry bytes
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$NODE_AUTH_TOKEN"
+          npm whoami --registry=https://registry.npmjs.org/ >/dev/null
+          mkdir "$RUNNER_TEMP/receipts"
+          while read -r name version tag previous; do
+            file="./pagesignal-$name-$version.tgz"
+            spec="@pagesignal/$name@$version"
+            integrity="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
+            if existing=$(npm view "$spec" dist.integrity --prefer-online 2>"$RUNNER_TEMP/view.log"); then
+              test "$existing" = "$integrity"
+              echo "Already verified $spec"
+              continue
+            fi
+            grep -q E404 "$RUNNER_TEMP/view.log" || exit 1
+            if npm publish "$file" --ignore-scripts --access public --tag "$tag" --provenance 2>"$RUNNER_TEMP/publish.log"; then
+              for attempt in 1 2 3 4 5; do
+                existing=$(npm view "$spec" dist.integrity --prefer-online 2>/dev/null || true)
+                if [[ "$existing" == "$integrity" ]]; then break; fi
+                sleep 5
+              done
+              test "$existing" = "$integrity"
+              test "$(npm view "@pagesignal/$name@$tag" version --prefer-online)" = "$version"
+              echo "Published and verified $spec on $tag"
+            else
+              grep -E 'npm error (code|40[13])' "$RUNNER_TEMP/publish.log" | head -5 || true
+              grep -Eiq 'EOTP|E403|E401|two.factor|one.time pass' "$RUNNER_TEMP/publish.log" || exit 1
+              npm stage publish "$file" --ignore-scripts --access public --tag "$tag" --provenance --json > "$RUNNER_TEMP/stage.json"
+              id=$(jq -er '.. | objects | .stageId? // empty' "$RUNNER_TEMP/stage.json")
+              [[ "$id" =~ ^[0-9a-fA-F-]{36}$ ]]
+              echo "Awaiting npm approval for $spec on $tag (stage $id)"
+              (cd "$RUNNER_TEMP/receipts" && npm stage download "$id" --loglevel=error)
+              cmp "$file" "$RUNNER_TEMP/receipts/pagesignal-$name-$version-$id.tgz"
+              echo "Verified staged bytes for $spec"
+            fi
+          done < "$RUNNER_TEMP/allowlist"
