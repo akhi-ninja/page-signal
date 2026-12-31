@@ -49,6 +49,12 @@ db.close();
 
 Use a distinct database name for each local account and remote dataset. The SDK uses browser Web Locks for cross-tab sync, and requires localhost or HTTPS. Use JSON-compatible values. The SDK type-checks collection records in TypeScript. Runtime application schema validation belongs in the app and its backend.
 
+## Recover an oversized edit
+
+The built-in HTTP transport checks the entire JSON mutation, including identifiers and revisions, against a 64 KiB UTF-8 limit. A larger push or an HTTP 413 response moves that record’s latest local draft to `conflicts` with `reason === 'mutation_too_large'`. Other records keep syncing. This also applies to edits queued offline before upgrading.
+
+Show the reviewer `conflict.local.value` alongside the last known server value. Call `tasks.resolve(id, shorterValue)` to queue a smaller edit, or `tasks.resolve(id)` to dismiss the draft and keep the server state. Sending the same oversized value will produce another conflict. Custom transports set their own limits.
+
 ## Authenticated self-hosting
 
 The server defaults to JWT authentication. Set `DATABASE_URL`, `SYNC_JWT_ISSUER`, `SYNC_JWT_AUDIENCE`, `SYNC_JWKS_URL`, and `SYNC_ORIGIN`. The keys URL must use HTTPS. Run `npm run server` behind your HTTPS reverse proxy. Set `HOST` explicitly if your container runtime needs the API to listen on a different interface.

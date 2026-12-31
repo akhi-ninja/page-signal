@@ -8,7 +8,7 @@ const states=['filled','blank','illegible','checked','unchecked'];
 /** Validate model output without inventing values. Shared by the graph and simple pipeline. */
 export function inspectResult(result,sourceText=null) {
  const issues=[];
- if(!result||typeof result!=='object'||typeof result.document_type!=='string'||!Array.isArray(result.fields)||!Array.isArray(result.tables)||!Array.isArray(result.review_notes)) return ['invalid_result_shape'];
+ if(!result||typeof result!=='object'||typeof result.document_type!=='string'||!Array.isArray(result.fields)||!Array.isArray(result.tables)||!Array.isArray(result.review_notes)||result.review_notes.some(note=>typeof note!=='string')) return ['invalid_result_shape'];
  if(!['identified','needs_review','unidentified'].includes(result.classification_status)) issues.push('invalid_classification_status');
  if(result.classification_status!=='identified'||result.document_type==='unknown') issues.push('classification_needs_review');
  for(const field of result.fields){
@@ -23,6 +23,14 @@ export function inspectResult(result,sourceText=null) {
  }
  if(sourceText!==null&&!issues.includes('invalid_field_shape')&&verifyFields(result,sourceText).some(f=>f.verification.status==='needs_review'))issues.push('field_evidence_needs_review');
  return [...new Set(issues)];
+}
+function reviewDecision(decision,original){
+ if(!decision||typeof decision.approved!=='boolean') throw new Error('Review decision must include approved boolean.');
+ if(!decision.approved)return {status:'rejected',result:null};
+ const result=decision.result??original;
+ const issues=inspectResult(result);
+ if(issues.some(i=>i.startsWith('invalid_')||i==='inconsistent_field_state'||i==='table_width_mismatch')) throw new Error('Correct invalid fields before approving.');
+ return {result,issues,status:'completed'};
 }
 const State=Annotation.Root({
  schemaVersion:Annotation(),attempts:Annotation(),result:Annotation(),issues:Annotation(),status:Annotation(),recheckSkipped:Annotation(),recheckIssues:Annotation()
@@ -62,12 +70,7 @@ export function createPageWorkflow({page,extractPage,checkpointer,requireApprova
  .addNode('review',state=>{
   if(!requireApproval) return {status:state.issues.length?'needs_review':'completed'};
   const decision=interrupt({schemaVersion:1,kind:'document_review',result:state.result,issues:state.issues});
-  if(!decision||typeof decision.approved!=='boolean') throw new Error('Review decision must include approved boolean.');
-  if(!decision.approved)return {status:'rejected',result:null};
-  const result=decision.result??state.result;
-  const issues=inspectResult(result);
-  if(issues.some(i=>i.startsWith('invalid_')||i==='inconsistent_field_state'||i==='table_width_mismatch')) throw new Error('Correct invalid fields before approving.');
-  return {result,issues,status:'completed'};
+  return reviewDecision(decision,state.result);
  })
  .addEdge(START,'inspect').addEdge('inspect','extract').addEdge('extract','validate')
  .addConditionalEdges('validate',state=>state.issues.length&&maxCalls===2?'recheck':'review',['recheck','review'])
@@ -75,7 +78,15 @@ export function createPageWorkflow({page,extractPage,checkpointer,requireApprova
  const graph=builder.compile({checkpointer});
  return {
   start:config=>graph.invoke({schemaVersion:1,attempts:0,result:null,issues:[],status:'processing',recheckSkipped:false,recheckIssues:[]},config),
-  resume:(decision,config)=>graph.invoke(new Command({resume:decision}),config),
+  resume:async(decision,config)=>{
+   // LangGraph persists resume values before replaying the interrupted node.
+   // Validate first so a bad edit cannot block retries on the same checkpoint.
+   const input=structuredClone(decision);
+   const original=input?.approved===true&&input.result==null
+    ? (await graph.getState(config)).values.result : undefined;
+   reviewDecision(input,original);
+   return graph.invoke(new Command({resume:input}),config);
+  },
   graph
  };
 }
