@@ -65,6 +65,9 @@ function waitForReviewer(state) {
 }
 
 function build(checkpointer) {
+  if (!checkpointer || typeof checkpointer.getTuple !== 'function' || typeof checkpointer.put !== 'function') {
+    throw new TypeError('A LangGraph checkpointer is required.');
+  }
   return new StateGraph(State)
     .addNode('reconcile', ({ initial }) => ({
       snapshot: new ReviewSession(initial).snapshot(), actions: [], exported: null
@@ -89,13 +92,16 @@ function result(values) {
   return structuredClone({ status, snapshot, exported });
 }
 
-// One writer per thread within this process. A distributed host must serialize
-// commands across workers too, using an application-owned lock or transaction.
+// Retain the immediate rejection for overlapping calls on the same saver.
 const writers = new WeakMap();
 
-export function createSubmissionWorkflow({ checkpointer } = {}) {
-  if (!checkpointer || typeof checkpointer.getTuple !== 'function' || typeof checkpointer.put !== 'function') {
-    throw new TypeError('A LangGraph checkpointer is required.');
+function lockError() {
+  return Object.assign(Error('The host did not hold the submission thread lock.'), { code: 'THREAD_LOCK_FAILED' });
+}
+
+export function createSubmissionWorkflow({ checkpointer, withThreadLock } = {}) {
+  if (withThreadLock !== undefined && typeof withThreadLock !== 'function') {
+    throw new TypeError('withThreadLock must be a function.');
   }
   const graph = build(checkpointer);
   if (!writers.has(checkpointer)) writers.set(checkpointer, new Set());
@@ -107,11 +113,33 @@ export function createSubmissionWorkflow({ checkpointer } = {}) {
     }
     if (busy.has(threadId)) throw Error('A review operation is already in progress.');
     busy.add(threadId);
+    const key = 'pagesignal-submission:' + threadId;
+    const config = { configurable: { thread_id: key } };
+    let open = true;
+    let pending;
+    async function execute(saver = checkpointer) {
+      const current = saver === checkpointer ? graph : build(saver);
+      const state = (await current.getState(config)).values;
+      if (!open) throw lockError();
+      return fn(config, state, current);
+    }
     try {
-      const config = { configurable: { thread_id: 'pagesignal-submission:' + threadId } };
-      const state = (await graph.getState(config)).values;
-      return await fn(config, state);
+      if (!withThreadLock) return await execute();
+      // Read, validate and finish checkpoint writes inside the host transaction.
+      // Keep the result private until the transaction itself has committed.
+      config.durability = 'sync';
+      let result;
+      await withThreadLock(key, saver => {
+        if (!open || pending) throw lockError();
+        pending = execute(saver).then(state => { result = state; });
+        return pending;
+      });
+      if (!result) throw lockError();
+      return result;
     } finally {
+      open = false;
+      // Drain a misconfigured adapter that started work without awaiting it.
+      if (pending) await pending.catch(() => {});
       busy.delete(threadId);
     }
   }
@@ -119,12 +147,12 @@ export function createSubmissionWorkflow({ checkpointer } = {}) {
   return {
     async start(threadId, documents) {
       const initial = structuredClone(documents);
-      return run(threadId, async (config, state) => {
+      return run(threadId, async (config, state, current) => {
         if (state.initial) throw Error('This submission thread already exists.');
         if (!Array.isArray(initial) || !initial.length) throw Error('Provide submission documents.');
         // Reject bad input before it can leave a failed checkpoint.
         new ReviewSession(initial);
-        return result(await graph.invoke({ initial }, config));
+        return result(await current.invoke({ initial }, config));
       });
     },
     async inspect(threadId) {
@@ -135,7 +163,7 @@ export function createSubmissionWorkflow({ checkpointer } = {}) {
     },
     async resume(threadId, command) {
       const action = structuredClone(command);
-      return run(threadId, async (config, state) => {
+      return run(threadId, async (config, state, current) => {
         if (!state.snapshot) throw Error('Unknown submission thread.');
         if (state.snapshot.signoff) throw Error('This submission thread is complete.');
         if (action?.expectedVersion !== state.snapshot.version) {
@@ -144,7 +172,7 @@ export function createSubmissionWorkflow({ checkpointer } = {}) {
         // An invalid resume must not consume the pending interrupt. Validate
         // against current evidence before LangGraph persists the command.
         apply(replay(state), action);
-        return result(await graph.invoke(new Command({ resume: action }), config));
+        return result(await current.invoke(new Command({ resume: action }), config));
       });
     }
   };

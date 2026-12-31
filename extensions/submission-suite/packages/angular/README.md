@@ -10,6 +10,6 @@ Standalone Angular 21 component compiled in partial mode. Import `SubmissionRevi
   (reviewExport)="save($event)" />
 ```
 
-The optional `version` input refreshes evidence after an external edit. Pass the latest snapshot version. Outputs carry a snapshot, Error, and reviewed JSON object respectively. The host handles persistence and delivery. Export requires explicit signoff.
+The optional `version` input refreshes evidence after an external edit. Pass the latest snapshot version. Outputs carry a snapshot, Error, and reviewed JSON object respectively. The host handles persistence and delivery. **Export JSON** requires signoff and a `(reviewExport)` binding or an active programmatic subscription.
 
 For optional styling, add `@import '@pagesignal/submission-ui/style.css';` to your global stylesheet. Use the Angular linker in the consuming build. DOM initialization runs after client rendering.

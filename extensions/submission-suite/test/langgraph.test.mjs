@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { setImmediate } from 'node:timers/promises';
 import { MemorySaver } from '@langchain/langgraph';
 import { importDocuments } from '@pagesignal/submission/node';
 import { createSubmissionWorkflow } from '@pagesignal/submission-langgraph';
@@ -106,6 +107,105 @@ test('isolates threads and caller-owned input, rejects a concurrent writer on th
   assert.equal(loser.status, 'rejected');
   assert.match(loser.reason.message, /in progress/);
   assert.equal((await other.inspect('two')).exported, null);
+});
+
+test('independent saver wrappers serialize the full read and commit and reject a stale reviewer', async () => {
+  const shared = new MemorySaver();
+  let queue = Promise.resolve();
+  let attempts = 0;
+  function worker() {
+    const checkpointer = Object.create(shared);
+    let held = false;
+    for (const method of ['getTuple', 'put', 'putWrites']) {
+      checkpointer[method] = async (...args) => {
+        assert.ok(held, method + ' began outside the lock');
+        await setImmediate();
+        const result = await shared[method](...args);
+        assert.ok(held, method + ' finished outside the lock');
+        return result;
+      };
+    }
+    return createSubmissionWorkflow({
+      checkpointer,
+      async withThreadLock(key, run) {
+        assert.equal(key, 'pagesignal-submission:shared');
+        attempts++;
+        const prior = queue;
+        const next = Promise.withResolvers();
+        queue = next.promise;
+        await prior;
+        held = true;
+        try { await run(); }
+        finally { held = false; next.resolve(); }
+      }
+    });
+  }
+  const a = worker();
+  const b = worker();
+  const docs = await packet('Example Studio', 'Supplement\nEffective date: 2027-04-01');
+  const { snapshot } = await a.start('shared', docs);
+  const id = snapshot.pending[0].id;
+  const [first, second] = await Promise.allSettled([
+    a.resume('shared', decide(snapshot.version, id, 'select', 1)),
+    b.resume('shared', decide(snapshot.version, id, 'select', 0))
+  ]);
+  assert.equal(first.status, 'fulfilled');
+  assert.equal(second.status, 'rejected');
+  assert.equal(second.reason.code, 'VERSION_CONFLICT');
+  const latest = await b.inspect('shared');
+  assert.deepEqual(latest, first.value);
+  assert.equal(latest.snapshot.version, snapshot.version + 1);
+  assert.equal(attempts, 4);
+});
+
+test('failed or skipped lock acquisition never touches the saver or leaves a usable callback', async () => {
+  const checkpointer = new MemorySaver();
+  assert.throws(() => createSubmissionWorkflow({ checkpointer, withThreadLock: null }), /withThreadLock/);
+  const docs = await packet();
+  const original = createSubmissionWorkflow({ checkpointer });
+  const opened = await original.start('protected', docs);
+  let late;
+  let reads = 0;
+  const read = checkpointer.getTuple.bind(checkpointer);
+  checkpointer.getTuple = (...args) => { reads++; return read(...args); };
+  const blocked = createSubmissionWorkflow({
+    checkpointer,
+    async withThreadLock() { throw Error('Lock unavailable'); }
+  });
+  await assert.rejects(blocked.start('new', docs), /Lock unavailable/);
+  await assert.rejects(blocked.inspect('protected'), /Lock unavailable/);
+  await assert.rejects(blocked.resume('protected', approve(1)), /Lock unavailable/);
+  const skipped = createSubmissionWorkflow({
+    checkpointer,
+    async withThreadLock(_, run) { late = run; }
+  });
+  await assert.rejects(skipped.resume('protected', approve(1)), { code: 'THREAD_LOCK_FAILED' });
+  assert.throws(() => late(), { code: 'THREAD_LOCK_FAILED' });
+  assert.equal(reads, 0);
+  assert.deepEqual(await original.inspect('protected'), opened);
+  await assert.rejects(original.inspect('new'), /Unknown/);
+});
+
+test('a transaction-scoped saver supplies every read and write, and commit errors propagate', async () => {
+  const checkpointer = new MemorySaver();
+  const transaction = new MemorySaver();
+  const flow = createSubmissionWorkflow({
+    checkpointer,
+    async withThreadLock(_, run) { await run(transaction); }
+  });
+  await flow.start('transaction', await packet());
+  const reviewed = await flow.resume('transaction', approve(1));
+  assert.deepEqual(await flow.inspect('transaction'), reviewed);
+  await assert.rejects(createSubmissionWorkflow({ checkpointer }).inspect('transaction'), /Unknown/);
+  const failing = createSubmissionWorkflow({
+    checkpointer,
+    async withThreadLock(_, run) {
+      await run(new MemorySaver());
+      throw Error('Commit failed');
+    }
+  });
+  await assert.rejects(failing.start('discarded', await packet()), /Commit failed/);
+  await assert.rejects(flow.inspect('discarded'), /Unknown/);
 });
 
 test('every signed checkpoint already contains its approved export', async () => {

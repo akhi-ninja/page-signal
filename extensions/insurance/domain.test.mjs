@@ -7,3 +7,21 @@ test('rejects impossible dates',()=>assert.throws(()=>createCommercialRiskRecord
 test('rejects unknown locations',()=>{const f=fixture();f.coverages[0].locationIds=['missing'];assert.throws(()=>createCommercialRiskRecord(f),TypeError);});
 test('rejects fractional minor units',()=>{const f=fixture();f.coverages[0].limitMinorUnits=1.5;assert.throws(()=>createCommercialRiskRecord(f),TypeError);});
 test('rejects duplicate locations',()=>{const f=fixture();f.locations.push(f.locations[0]);assert.throws(()=>createCommercialRiskRecord(f),TypeError);});
+
+test('coverage location IDs cannot be split into other locations', () => {
+  const risk = fixture();
+  risk.locations = ['A', 'B', 'AB'].map(id => ({ id, address: 'Synthetic address' }));
+  for (const ids of ['AB', new Set(['AB']), null, [null], [' '], [1]]) {
+    risk.coverages[0].locationIds = ids;
+    assert.throws(() => createCommercialRiskRecord(risk), TypeError);
+  }
+});
+
+test('coverage links use the same ID normalization as locations and remain optional', () => {
+  const risk = fixture();
+  const ids = Object.freeze([' l1 ', 'l1']);
+  risk.coverages[0].locationIds = ids;
+  assert.deepEqual(createCommercialRiskRecord(risk).coverages[0].locationIds, ['l1']);
+  delete risk.coverages[0].locationIds;
+  assert.deepEqual(createCommercialRiskRecord(risk).coverages[0].locationIds, []);
+});

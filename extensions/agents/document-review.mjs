@@ -44,7 +44,7 @@ export function validateDocumentOutput(result,sourceText){
  const issues=[];
  if(!result||!Array.isArray(result.fields)||result.fields.length>1000||!Array.isArray(result.tables)||result.tables.length>100||!str(sourceText))return {status:'needs_review',issues:['invalid_result_shape']};
  for(const [i,f] of result.fields.entries()){
-  if(!f||!str(f.label)||!scalar(f.section)||!scalar(f.value)||!scalar(f.evidence)||!['filled','blank','illegible','checked','unchecked'].includes(f.state)){issues.push('invalid_field:'+i);continue;}
+  if(!f||!str(f.label)||!f.label.trim()||!scalar(f.section)||!scalar(f.value)||!scalar(f.evidence)||!['filled','blank','illegible','checked','unchecked'].includes(f.state)){issues.push('invalid_field:'+i);continue;}
   if(['blank','illegible','unchecked'].includes(f.state)&&f.value!==null)issues.push('inconsistent_state:'+i);
   if(f.state==='illegible'||(f.state==='filled'&&!f.value?.trim()))issues.push('unresolved_field:'+i);
   if(f.value!==null&&verifyFieldEvidence([f],sourceText)[0].status!=='literal_match')issues.push('unverified_field:'+i);

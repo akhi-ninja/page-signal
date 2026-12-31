@@ -19,4 +19,4 @@ const emit = defineEmits(['snapshot', 'failure', 'save']);
 </template>
 ```
 
-Pass the latest snapshot version after an external edit. The events deliver a snapshot, Error, and reviewed JSON object respectively. Export requires explicit signoff. The host handles persistence and delivery. The shared stylesheet is optional.
+Pass the latest snapshot version after an external edit. The events deliver a snapshot, Error, and reviewed JSON object respectively. **Export JSON** requires signoff and an `@export` listener. A one-time listener (`@export.once`) receives one export. The host handles persistence and delivery. The shared stylesheet is optional.
