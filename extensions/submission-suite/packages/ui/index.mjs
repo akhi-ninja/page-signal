@@ -39,7 +39,8 @@ export function mountSubmissionReview(host, options) {
   const status = element('p', null, 'ps-message');
   status.setAttribute('role', 'status');
   root.append(content, status);
-  let selected, shownVersion, disposed = false;
+  const drafts = new Map();
+  let selected, activeDraft, shownVersion, shownRevision, disposed = false;
 
   function run(work) {
     if (disposed) return;
@@ -153,6 +154,8 @@ export function mountSubmissionReview(host, options) {
     const note = element('textarea');
     note.maxLength = 500;
     note.rows = 2;
+    note.value = drafts.get(issue.id) ?? '';
+    activeDraft = { id: issue.id, note };
     description.append(note);
     choices.append(description);
     const decide = action => {
@@ -194,6 +197,20 @@ export function mountSubmissionReview(host, options) {
 
   function render(focus = false) {
     const view = options.session.snapshot();
+    // Capture unsaved text before replacing the form. Decision history has
+    // one entry per version, including decisions made in another embed.
+    if (view.revision !== shownRevision) {
+      drafts.clear();
+      selected = null;
+    } else {
+      if (activeDraft) drafts.set(activeDraft.id, activeDraft.note.value);
+      for (const change of view.history.slice(shownVersion)) {
+        if (change.action === 'reviewed') drafts.clear();
+        else if (change.id) drafts.delete(change.id);
+      }
+    }
+    activeDraft = null;
+    shownRevision = view.revision;
     shownVersion = view.version;
     const { fields, count, total, locations } = view.result;
     const heading = element('h2', fields.namedInsured?.value || 'Submission review');
@@ -238,6 +255,7 @@ export function mountSubmissionReview(host, options) {
       options = next;
       const view = options.session.snapshot();
       if (reset || view.version !== shownVersion) {
+        if (reset) shownRevision = undefined;
         selected = null;
         status.textContent = '';
         render();
@@ -253,6 +271,8 @@ export function mountSubmissionReview(host, options) {
     },
     destroy() {
       disposed = true;
+      activeDraft = null;
+      drafts.clear();
       root.remove();
     }
   };

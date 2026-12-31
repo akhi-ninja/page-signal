@@ -16,7 +16,7 @@ export function createExtractionSpecialists({invoke,reserveModelCall}){
    const result=await call('fields',page,signal);
    if(!Array.isArray(result)||result.length>1000)throw new Error('Invalid field output');
    return result.map(f=>{
-    if(!f||typeof f.label!=='string'||!scalar(f.section)||!scalar(f.value)||!scalar(f.evidence)||!states.includes(f.state)||(['blank','illegible','unchecked'].includes(f.state)&&f.value!==null))throw new Error('Invalid field output');
+    if(!f||typeof f.label!=='string'||f.label.length>20000||!f.label.trim()||!scalar(f.section)||!scalar(f.value)||!scalar(f.evidence)||!states.includes(f.state)||(['blank','illegible','unchecked'].includes(f.state)&&f.value!==null))throw new Error('Invalid field output');
     return {label:f.label,section:f.section,value:f.value,evidence:f.evidence,state:f.state};
    });
   },

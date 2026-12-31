@@ -1,7 +1,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { importDocuments } from '@pagesignal/submission';
+import { exampleFiles, importDocuments } from '@pagesignal/submission';
 import { ReviewSession } from '@pagesignal/review';
 import { mountSubmissionReview } from '@pagesignal/submission-ui';
 
@@ -50,19 +50,32 @@ async function angular(host, options) {
   app.attachView(ref.hostView);
   ref.instance.reviewChange.subscribe(options.onChange);
   ref.instance.reviewError.subscribe(options.onError);
-  ref.instance.reviewExport.subscribe(options.onExport);
+  let subscription;
   function update(props) {
+    subscription?.unsubscribe();
+    subscription = props.onExport ? ref.instance.reviewExport.subscribe(props.onExport) : undefined;
     for (const key of ['session', 'reviewer', 'version']) ref.setInput(key, props[key]);
     app.tick();
   }
   update(options);
-  return { update, destroy() { ref.destroy(); app.destroy(); } };
+  return { update, destroy() { subscription?.unsubscribe(); ref.destroy(); app.destroy(); } };
 }
 
 const docs = await importDocuments([
   new File(['Application\nNamed insured: <em>Harbor</em>\nEffective date: 2027-02-03\nBusiness description: Bakery\nLocation ID: X\nProperty address: 2 Main St'], 'application.txt'),
   new File(['Location ID,Address,TIV\nX,4 Main St,250.05'], 'values.csv')
 ]);
+const twoFindings = await importDocuments(exampleFiles());
+
+function approved() {
+  const session = new ReviewSession(docs);
+  const state = session.snapshot();
+  const done = session.decide(state.pending[0].id, {
+    action: 'select', index: 0, reviewer: 'AJ', note: 'Address verified'
+  }, state.version);
+  session.approve('AJ', done.version);
+  return session;
+}
 
 for (const mount of [mountSubmissionReview, react, vue, angular]) {
   test(mount.name + ' mounts source review, handles decisions, exports and unmounts', async () => {
@@ -119,7 +132,98 @@ for (const mount of [mountSubmissionReview, react, vue, angular]) {
     assert.equal(errors.length, 1);
     assert.equal(changes.length, 4);
   });
+
+  test(mount.name + ' keeps drafts per finding until saved, replaced or the reviewer changes', async t => {
+    const host = document.createElement('div');
+    const session = new ReviewSession(twoFindings);
+    const options = { session, reviewer: 'AJ' };
+    const view = await mount(host, options);
+    t.after(() => view.destroy());
+    const note = () => host.querySelector('textarea');
+    const switchTo = index => {
+      const select = host.querySelector('select');
+      select.selectedIndex = index;
+      select.dispatchEvent(new window.Event('change', { bubbles: true }));
+    };
+    note().value = 'Check the policy date';
+    switchTo(1);
+    assert.equal(note().value, '');
+    note().value = 'Confirm address';
+    switchTo(0);
+    assert.equal(note().value, 'Check the policy date');
+    assert.equal(session.snapshot().history.length, 1);
+    const buttons = [...host.querySelectorAll('button')];
+    buttons.find(b => b.textContent === 'Request correction').click();
+    assert.equal(session.snapshot().history.at(-1).note, 'Check the policy date');
+    assert.equal(note().value, 'Confirm address');
+    switchTo(0);
+    assert.equal(note().value, '');
+    switchTo(1);
+    assert.equal(note().value, 'Confirm address');
+    const updated = session.replace(twoFindings, session.snapshot().version);
+    await view.update({ ...options, version: updated.version });
+    switchTo(1);
+    assert.equal(note().value, '');
+    note().value = 'Private to AJ';
+    switchTo(0);
+    await view.update({ ...options, reviewer: 'BC', version: updated.version });
+    switchTo(1);
+    assert.equal(note().value, '');
+  });
+
+  test(mount.name + ' only enables an approved export while a listener is bound', async t => {
+    const host = document.createElement('div');
+    const options = { session: approved(), reviewer: 'AJ', onExport: undefined };
+    const view = await mount(host, options);
+    t.after(() => view.destroy());
+    const button = () => host.querySelector('[data-export]');
+    assert.equal(button().disabled, true);
+    const exported = [];
+    await view.update({ ...options, onExport: result => exported.push(result) });
+    assert.equal(button().disabled, false);
+    button().click();
+    assert.equal(exported[0].total, 25005);
+    await view.update(options);
+    assert.equal(button().disabled, true);
+    button().click();
+    assert.equal(exported.length, 1);
+  });
 }
+
+test('Vue disables export after a one-time listener has received the review', async t => {
+  const { nextTick } = await import('vue');
+  const host = document.createElement('div');
+  const exported = [];
+  const view = await vue(host, { session: approved(), reviewer: 'AJ', onExportOnce: value => exported.push(value) });
+  t.after(() => view.destroy());
+  const button = host.querySelector('[data-export]');
+  assert.equal(button.disabled, false);
+  button.click();
+  await nextTick();
+  assert.equal(exported.length, 1);
+  assert.equal(button.disabled, true);
+});
+
+test('a refresh keeps unrelated drafts and clears text after a decision in another view', t => {
+  const host = document.createElement('div');
+  const session = new ReviewSession(twoFindings);
+  const view = mountSubmissionReview(host, { session, reviewer: 'AJ' });
+  t.after(() => view.destroy());
+  const note = () => host.querySelector('textarea');
+  const [first, second] = session.snapshot().pending;
+  const external = issue => session.decide(issue.id,
+    { action: 'request', reviewer: 'BK', note: 'Please confirm' }, session.snapshot().version);
+  note().value = 'Unsubmitted question';
+  external(second);
+  view.refresh();
+  assert.equal(note().value, 'Unsubmitted question');
+  external(first);
+  view.refresh();
+  assert.equal(note().value, '');
+  note().value = 'For this session only';
+  view.update({ session: new ReviewSession(twoFindings), reviewer: 'AJ' });
+  assert.equal(note().value, '');
+});
 
 test('sessions shared across embeds reject decisions against stale evidence', () => {
   const session = new ReviewSession(docs);
