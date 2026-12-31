@@ -24,6 +24,18 @@ if (productNav) {
     selectProduct(Math.max(0, index));
   }
 
+  // Reveal the destination before the browser scrolls to a link in a hidden tab.
+  document.querySelector('.preview-links')?.addEventListener('click', event => {
+    const link = event.target.closest('a');
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const target = document.getElementById(link.hash.slice(1));
+    const index = panels.findIndex(panel => panel.contains(target));
+    if (index >= 0) {
+      filter('all');
+      selectProduct(index);
+    }
+  });
+
   function activateProduct(index) {
     selectProduct(index);
     const hash = productTabs[index].hash;

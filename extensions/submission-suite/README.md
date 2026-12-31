@@ -4,7 +4,7 @@ Use these preview packages to import commercial property submissions, compare va
 
 ## Install from npm
 
-Use Node.js 24.14 or later. **Specify the version or the `@preview` tag on every submission package.** An untagged install currently selects the empty `0.0.0-stage` placeholder. For example, `npm install @pagesignal/submission@preview` installs the current preview. The server patch below requires npm approval before installation. Use the local tarball until it is public.
+Use Node.js 24.14 or later. **Specify the version or the `@preview` tag on every submission package.** An untagged install currently selects the empty `0.0.0-stage` placeholder. For example, `npm install @pagesignal/submission@preview` installs the current preview. Install the REST server at `2.1.0-preview.2` and the client and remaining eight packages at `2.1.0-preview.1`. The [release notes](https://www.pagesignal.studio/releases#submission-sdks) cover the server limits, durable storage and audit retention.
 
 ### Import and review a sample
 
@@ -47,6 +47,10 @@ npm install --save-exact @pagesignal/submission-vue@2.1.0-preview.1
 ```
 
 For a local API, set the three server environment variables in the [REST guide](packages/api/README.md#start-locally) and run `node node_modules/@pagesignal/submission-api/start.mjs` from your application. The default health endpoint is `http://127.0.0.1:8787/health`. Keep the bearer token on the server.
+
+## Repository and npm differences
+
+The [source updates](https://github.com/akhi-ninja/page-signal/pull/163) add draft preservation, export listener checks in Vue and Angular, and an optional host-supplied `withThreadLock` callback for LangGraph. These changes require a source build. With the published `2.1.0-preview.1` packages, bind an export handler, save draft reasons before switching findings and serialize writes to shared review threads in the host.
 
 ## Try the repository examples over HTTP or LangGraph
 

@@ -46,7 +46,7 @@ PageSignal 2.1 is available on npm as a developer preview. Import a text PDF and
 
 ### Run a sample in Node.js
 
-Use Node.js 24.14 or newer. Specify `@2.1.0-preview.1` on each package to reproduce this example, or use `@preview` to follow the preview channel. Omitting the version currently installs an empty npm placeholder.
+Use Node.js 24.14 or newer. The REST server is at `2.1.0-preview.2`. The other nine packages, including the client, are at `2.1.0-preview.1`. Specify the exact version or use `@preview` on each package. An untagged install currently selects an empty npm placeholder.
 
 ```sh
 npm install --save-exact @pagesignal/submission@2.1.0-preview.1 @pagesignal/review@2.1.0-preview.1
@@ -66,20 +66,50 @@ console.log(result.count, pending.length); // 3 2
 
 ### Choose packages for your application
 
-| npm package | Use |
-| --- | --- |
-| [@pagesignal/submission](https://www.npmjs.com/package/@pagesignal/submission/v/2.1.0-preview.1) | Import related documents and compare matching fields |
-| [@pagesignal/sov](https://www.npmjs.com/package/@pagesignal/sov/v/2.1.0-preview.1) | Read Excel and CSV schedules of values with cell references |
-| [@pagesignal/review](https://www.npmjs.com/package/@pagesignal/review/v/2.1.0-preview.1) | Resolve conflicting values, approve and export |
-| [@pagesignal/submission-api](https://www.npmjs.com/package/@pagesignal/submission-api/v/2.1.0-preview.1) | Run the standalone REST service |
-| [@pagesignal/submission-client](https://www.npmjs.com/package/@pagesignal/submission-client/v/2.1.0-preview.1) | Call the service from a trusted backend |
-| [@pagesignal/submission-langgraph](https://www.npmjs.com/package/@pagesignal/submission-langgraph/v/2.1.0-preview.1) | Pause a LangGraph workflow for human review |
-| [@pagesignal/submission-ui](https://www.npmjs.com/package/@pagesignal/submission-ui/v/2.1.0-preview.1) | Embed the review panel in a browser |
-| [@pagesignal/submission-react](https://www.npmjs.com/package/@pagesignal/submission-react/v/2.1.0-preview.1) | Add the review panel to React 18 or 19 |
-| [@pagesignal/submission-angular](https://www.npmjs.com/package/@pagesignal/submission-angular/v/2.1.0-preview.1) | Add the standalone component to Angular 21 |
-| [@pagesignal/submission-vue](https://www.npmjs.com/package/@pagesignal/submission-vue/v/2.1.0-preview.1) | Add the component to Vue 3.3 or later in the 3.x series |
+| npm package | Version | Use |
+| --- | --- | --- |
+| [@pagesignal/submission](https://www.npmjs.com/package/@pagesignal/submission/v/2.1.0-preview.1) | `2.1.0-preview.1` | Import related documents and compare matching fields |
+| [@pagesignal/sov](https://www.npmjs.com/package/@pagesignal/sov/v/2.1.0-preview.1) | `2.1.0-preview.1` | Read Excel and CSV schedules of values with cell references |
+| [@pagesignal/review](https://www.npmjs.com/package/@pagesignal/review/v/2.1.0-preview.1) | `2.1.0-preview.1` | Resolve conflicting values, approve and export |
+| [@pagesignal/submission-api](https://www.npmjs.com/package/@pagesignal/submission-api/v/2.1.0-preview.2) | `2.1.0-preview.2` | Run the standalone REST service |
+| [@pagesignal/submission-client](https://www.npmjs.com/package/@pagesignal/submission-client/v/2.1.0-preview.1) | `2.1.0-preview.1` | Call the service from a trusted backend |
+| [@pagesignal/submission-langgraph](https://www.npmjs.com/package/@pagesignal/submission-langgraph/v/2.1.0-preview.1) | `2.1.0-preview.1` | Pause a LangGraph workflow for human review |
+| [@pagesignal/submission-ui](https://www.npmjs.com/package/@pagesignal/submission-ui/v/2.1.0-preview.1) | `2.1.0-preview.1` | Embed the review panel in a browser |
+| [@pagesignal/submission-react](https://www.npmjs.com/package/@pagesignal/submission-react/v/2.1.0-preview.1) | `2.1.0-preview.1` | Add the review panel to React 18 or 19 |
+| [@pagesignal/submission-angular](https://www.npmjs.com/package/@pagesignal/submission-angular/v/2.1.0-preview.1) | `2.1.0-preview.1` | Add the standalone component to Angular 21 |
+| [@pagesignal/submission-vue](https://www.npmjs.com/package/@pagesignal/submission-vue/v/2.1.0-preview.1) | `2.1.0-preview.1` | Add the component to Vue 3.3 or later in the 3.x series |
 
 The browser components use a local session. For server-side review, keep credentials on your backend and use the REST client or LangGraph. The hosted preview expires sessions after 15 minutes. Scanned PDFs require OCR first. Use values-only spreadsheets without formulas or macros.
+
+### Run the REST API with the matching client
+
+```sh
+npm install --save-exact @pagesignal/submission-api@2.1.0-preview.2 @pagesignal/submission-client@2.1.0-preview.1
+```
+
+Set `PAGESIGNAL_TENANT`, `PAGESIGNAL_ACTOR` and a random `PAGESIGNAL_TOKEN` of 24–256 printable ASCII characters without spaces in your server environment. Keep tokens out of browser code. Start the local service and check [its health endpoint](http://127.0.0.1:8787/health).
+
+```sh
+node node_modules/@pagesignal/submission-api/start.mjs
+```
+
+The server accepts text PDFs, TXT, XLSX and CSV files. Use the latest snapshot version for decisions, replacement, approval and deletion. Replacing files resets the approval. Fetch the current snapshot after a version conflict and review the evidence before retrying.
+
+| Response | What to do |
+| --- | --- |
+| `409 HISTORY_LIMIT` | Correct or split the packet. The 256-event history reserves one action for each unresolved finding and one for approval. |
+| `413 TOO_LARGE` | Reduce file size or row count. Parsed evidence and serialized responses each have a 4 MiB limit. |
+| `422 PARSER_LIMIT` | Split the upload. Parsing workers have a ten-second deadline and a bounded JavaScript heap. |
+| `429 RATE_LIMIT` | Wait for the `Retry-After` interval. Each tenant defaults to 120 requests and 20 uploads per rolling minute. |
+| `503 CAPACITY` | Retry after work finishes or a session closes. The default is 16 active sessions per tenant. |
+
+The local server uses memory. For multiple replicas, import `createHostedHandler` from `@pagesignal/submission-api` and `createDurableStore` from `@pagesignal/submission-api/durable`. Use a private store that supports conditional writes and schedule cleanup. Access expires after 15 minutes by default. The adapter retains audit receipts for 30 days after closure by default. Receipts exclude document content, filenames, credentials and reviewer notes. Worker threads share host permissions. Review identity, file isolation and retention before accepting real submissions.
+
+[Server configuration and storage](https://github.com/akhi-ninja/page-signal/tree/main/extensions/submission-suite/packages/api) · [Hosted deployment guide](https://github.com/akhi-ninja/page-signal/tree/main/extensions/submission-suite/deploy) · [Submission release notes](https://www.pagesignal.studio/releases#submission-sdks)
+
+### Changes available from source
+
+[The latest repository changes](https://github.com/akhi-ninja/page-signal/pull/163) preserve draft reasons when reviewers switch findings and disable export in Angular and Vue until a listener is attached. The LangGraph source also accepts a host-provided `withThreadLock` callback for shared checkpoints. The published `2.1.0-preview.1` integrations do not include these changes. Serialize commands per thread in your application.
 
 ## PageSignal Enterprise
 
@@ -92,7 +122,7 @@ The open-source enterprise framework is available as a source preview. Combine e
 | `@pagesignal/healthcare` | Administrative intake, coverage, claim drafts and partial FHIR mappings |
 | `@pagesignal/retail` | Procurement, inventory, transfers and landed cost |
 
-Insurance, Healthcare and Retail are available independently on npm as 0.1.0 previews for Node.js 22 or newer. The shared `@pagesignal/enterprise` framework is available only from source. To work on all four modules together, use the repository checkout.
+For Node.js 22 or newer, npm offers Insurance and Retail at `0.1.0` and Healthcare at `0.1.1` on the preview channel. The shared `@pagesignal/enterprise` framework is available only from source. To work on all four modules together, use the repository checkout.
 
 ```sh
 git clone https://github.com/akhi-ninja/page-signal.git
@@ -118,13 +148,17 @@ Review commercial property and casualty submissions using evidence, ACORD-orient
 
 ## PageSignal Healthcare
 
-[Developer preview 0.1.0 on npm](https://www.npmjs.com/package/@pagesignal/healthcare/v/0.1.0) · Node.js 22+
+[Developer preview 0.1.1 on npm](https://www.npmjs.com/package/@pagesignal/healthcare/v/0.1.1) · Node.js 22+
 
 ```sh
-npm install @pagesignal/healthcare@0.1.0
+npm install @pagesignal/healthcare@0.1.1
 ```
 
-Administrative intake, patient and provider references, coverage, eligibility request drafts, claims and prior authorization drafts. FHIR-shaped mappings are partial and not validated for conformant submission. No clinical decision support, payer adjudication or compliance certification is implied. Use synthetic data for evaluation.
+Use the exact version above or `@pagesignal/healthcare@preview`. The `latest` tag still selects `0.1.0`. Version `0.1.1` includes TypeScript declarations for the root module and the `/administrative`, `/claims`, `/coverage` and `/fhir` entry points.
+
+Before export, `toClaimResource` checks every claim line’s `serviceDate`. Supply a real calendar date such as `2024-02-29`. Correct impossible dates such as `2026-02-29` and remove time components before retrying.
+
+Use the module for administrative intake, patient and provider references, coverage, eligibility request drafts, claims and prior authorization drafts. FHIR-shaped mappings are partial and not validated for conformant submission. No clinical decision support, payer adjudication or compliance certification is implied. Use synthetic data for evaluation.
 
 [Healthcare source and guides](https://github.com/akhi-ninja/page-signal/tree/main/extensions/healthcare)
 
@@ -539,7 +573,7 @@ GitHub development → reviewed PR → main → Vercel is the web deployment flo
 
 ## Community registration and maintainer usage
 
-Open https://www.pagesignal.studio/community to optionally share your organization, use case and integration. Sign in with GitHub or configured LinkedIn first. Your registration is private to the maintainer, and a separate checkbox permits contact about your use case. You can update or withdraw the registration at any time. Package downloads do not require registration, and no npm install telemetry is included.
+Open [Community](https://www.pagesignal.studio/community) to optionally share your organization, use case and integration. Sign in with GitHub or configured LinkedIn first. Your registration is private to the maintainer, and a separate checkbox permits contact about your use case. You can update or withdraw the registration at any time. Package downloads do not require registration, and no npm install telemetry is included.
 
 The private admin view is https://www.pagesignal.studio/admin. Set PAGESIGNAL_ADMIN_GITHUB_IDS to a comma-separated list of trusted numeric GitHub account IDs in the server environment, then redeploy. Access is checked against the signed-in user's linked GitHub account on every admin request, not a browser flag or email address. With an empty allowlist, nobody has admin access. Use the same allowlist only where the corresponding deployment's database should be accessible to those maintainers.
 
@@ -597,11 +631,13 @@ Targeted crop rechecks remain opt-in and produce proposals requiring human accep
 
 LangGraph-powered server-side document workflows for Node.js 22+. Public developer preview, MIT licensed.
 
-[Documentation](https://www.pagesignal.studio/docs#pagesignal-orchestrator) · [Releases](https://www.pagesignal.studio/releases) · [npm](https://www.npmjs.com/package/@pagesignal/orchestrator)
+[Documentation](https://www.pagesignal.studio/docs#pagesignal-orchestrator) · [Release notes](https://www.pagesignal.studio/releases#orchestrator-v0.1.2) · [Orchestrator 0.1.2 on npm](https://www.npmjs.com/package/@pagesignal/orchestrator/v/0.1.2)
 
 ```bash
-npm install @pagesignal/orchestrator@0.1.1
+npm install @pagesignal/orchestrator@0.1.2
 ```
+
+In `0.1.2`, an invalid approval edit leaves the workflow paused. Correct the fields or review notes, then retry `workflow.resume({ approved: true, result: correctedResult }, config)` with the same configuration and checkpointer. The workflow reuses the existing extraction.
 
 Supply your own server extraction adapter and rendered page in this integration example.
 
@@ -619,7 +655,7 @@ The application supplies rendered JPEG pages, OCR, credentials, authentication, 
 
 For human approval, provide a caller-owned LangGraph checkpointer and requireApproval: true. Use workflowConfig with authenticated tenantId and unique page/document workflow ID; reuse the same configuration and original page on resume. Authorize each resume server-side. Do not run concurrent invocations on the same thread. Checkpoints contain sensitive extracted results; enforce access controls, encryption, retention and deletion. External tracing is blocked unless explicitly authorized. No database is created by this package.
 
-Migration and deployment:
+### Migration and deployment
 
 Existing core, SDK, framework and Sync consumers need no changes. This preview is opt-in and does not replace the hosted server engine. Self-hosted server operators should follow [LangGraph configuration](https://github.com/akhi-ninja/page-signal/blob/main/docs/langgraph.md) and [durable jobs](https://github.com/akhi-ninja/page-signal/blob/main/docs/document-jobs.md) for server configuration and applicable database migrations. Do not enable durable jobs until infrastructure and migrations are ready. No browser imports or provider secrets in client code.
 
@@ -649,10 +685,10 @@ npm run preview
 
 Open [React](http://localhost:4173/demo/react.html), [Angular](http://localhost:4173/demo/angular.html), or [Vue](http://localhost:4173/demo/vue.html). Set Widget to 1, wait for the app shell to finish caching, then go offline, increment the quantity, and reload. The edit stays in the browser.
 
-Install the public [PageSignal Sync developer preview](https://www.npmjs.com/package/@pagesignal/sync) with:
+Install the [PageSignal Sync 0.1.3 developer preview](https://www.npmjs.com/package/@pagesignal/sync/v/0.1.3).
 
 ```bash
-npm install @pagesignal/sync@0.1.2
+npm install @pagesignal/sync@0.1.3
 ```
 
 ```ts
@@ -693,13 +729,19 @@ db.close();
 
 The controller resumes queued edits on reconnect. If credentials expire, refresh them and call `controller.retry()`. For manual sync, call `await db.sync(transport)` while connected.
 
-The reference server uses one shared token for local evaluation. Configure application authentication and record-level authorization before exposing a backend to untrusted users. See the [Sync source and HTTP protocol](https://github.com/akhi-ninja/page-signal/tree/development/pagesignal-sync) for configuration and integration details.
+### Recover a large offline edit
 
-PostgreSQL restore recovery is available in v0.1.2. Update both the client SDK and the self-hosted reference server. When a stale checkpoint is detected, the SDK rebuilds its server cache while retaining queued edits. Acknowledged changes made after the backup require separate database recovery. Follow the [PostgreSQL restore guide](https://www.npmjs.com/package/@pagesignal/sync/v/0.1.2#recover-after-a-postgresql-restore).
+In Sync `0.1.3`, the built-in HTTP transport checks the full JSON mutation against a 64 KiB UTF-8 limit. An oversized mutation or an HTTP 413 response leaves the latest local draft in `conflicts` with `reason === 'mutation_too_large'`. Other records continue syncing. Show the reviewer `conflict.local.value` and the server value. Call `tasks.resolve(id, shorterValue)` to queue a smaller edit or `tasks.resolve(id)` to discard the local draft.
+
+### Run a sync backend
+
+The reference server uses one shared token for local evaluation. Configure application authentication and record-level authorization before exposing a backend to untrusted users. See the [Sync source and HTTP protocol](https://github.com/akhi-ninja/page-signal/tree/main/pagesignal-sync) for configuration and integration details.
+
+Sync has supported PostgreSQL restore recovery since v0.1.2. Update both the client SDK and the self-hosted reference server. When a stale checkpoint is detected, the SDK rebuilds its server cache while retaining queued edits. Acknowledged changes made after the backup require separate database recovery. Follow the [PostgreSQL restore guide](https://www.npmjs.com/package/@pagesignal/sync/v/0.1.3#recover-after-a-postgresql-restore).
 
 ## Standalone orchestration preview
 
-Use [Orchestrator 0.1.1 on npm](https://www.npmjs.com/package/@pagesignal/orchestrator/v/0.1.1) for server-side LangGraph page workflows with your own extraction and checkpoint adapters. For review across multiple property documents, use the [submission workflow](https://www.pagesignal.studio/docs#submission-sdks). See the [Orchestrator integration guide](https://github.com/akhi-ninja/page-signal/tree/main/extensions/orchestrator) for migration guidance.
+Use [Orchestrator 0.1.2 on npm](https://www.npmjs.com/package/@pagesignal/orchestrator/v/0.1.2) for server-side LangGraph page workflows with your own extraction and checkpoint adapters. For review across multiple property documents, use the [submission workflow](https://www.pagesignal.studio/docs#submission-sdks). See the [Orchestrator integration guide](https://github.com/akhi-ninja/page-signal/tree/main/extensions/orchestrator) for migration guidance.
 
 ## BuildTrial
 
