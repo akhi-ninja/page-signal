@@ -136,9 +136,9 @@
     {
       "name": "enterprise",
       "version": "0.1.0",
-      "title": "PageSignal Enterprise Framework — Developer Preview",
-      "summary": "MIT-licensed source modules for insurance, healthcare and retail; evidence contracts, business rules, entity resolution, EDI and partial FHIR mappings, workflow orchestration, PostgreSQL storage, transactional outbox, retries, dead-letter recovery and a self-hosted reference API. Insurance v0.1.0 is available on npm. Healthcare and retail registry availability is not yet verified. Shared infrastructure remains a source preview; production readiness is not established.",
-      "status": "Enterprise framework · Developer preview"
+      "title": "PageSignal Enterprise Framework",
+      "summary": "The shared source includes evidence contracts, business rules, PostgreSQL workflows, retries and a self-hosted reference API. Insurance, Healthcare and Retail are available separately on npm.",
+      "status": "Source preview"
     },
     {
       "name": "insurance",
@@ -153,31 +153,54 @@
       "name": "healthcare",
       "version": "0.1.0",
       "title": "PageSignal Healthcare",
-      "status": "Source preview · npm status unverified",
-      "summary": "Administrative patient intake, evidence and conflict review; additional source-level coverage and claim workflows.",
+      "status": "Published on npm · Developer preview",
+      "summary": "Prepare administrative intake, review evidence, draft claims and map coverage references using synthetic data.",
       "npm": true,
-      "published": false
+      "published": true
     },
     {
       "name": "retail",
       "version": "0.1.0",
       "title": "PageSignal Retail",
-      "status": "Source preview · npm status unverified",
-      "summary": "Purchase order normalization and GTIN validation; additional source-level procurement, inventory and EDI workflows.",
+      "status": "Published on npm · Developer preview",
+      "summary": "Normalize purchase orders, validate GTINs, reconcile invoices and summarize inventory movements.",
       "npm": true,
-      "published": false
+      "published": true
     },
     {
       "name": "agents",
       "version": "0.1.0",
       "title": "PageSignal Agents",
-      "summary": "Bounded agent execution, model routing and evidence-aware document specialists."
+      "summary": "Bounded agent execution, model routing and evidence-aware document specialists.",
+      "status": "Published on npm · Release candidate",
+      "npm": true,
+      "published": true
     },
     {
       "name": "connectors",
       "version": "0.1.0",
       "title": "PageSignal Connectors",
-      "summary": "Synthetic connector execution, mapping and deterministic reconciliation."
+      "summary": "Synthetic connector execution, mapping and deterministic reconciliation.",
+      "status": "Published on npm · Release candidate",
+      "npm": true,
+      "published": true
     }
-  ]
+  ],
+  "submissionSuite": {
+    "version": "2.1.0-preview.1",
+    "title": "Submission review across documents",
+    "summary": "Compare text PDFs and Excel schedules of values, resolve discrepancies against page and cell evidence, and export approved results. Add a review panel, connect a REST service or pause a LangGraph workflow for approval.",
+    "packages": [
+      "submission",
+      "sov",
+      "review",
+      "submission-api",
+      "submission-client",
+      "submission-langgraph",
+      "submission-ui",
+      "submission-react",
+      "submission-angular",
+      "submission-vue"
+    ]
+  }
 }

@@ -7,3 +7,7 @@
 .product-tabs a{padding:8px 16px;border-radius:8px;color:#4e4266;font-size:14px;font-weight:700;text-decoration:none}
 .product-tabs a[aria-selected="true"]{background:#fff;color:#6022ab;box-shadow:0 1px 5px #29145020}
 .product-tabs+.product-releases .hero,.product-tabs~#sync-releases .hero{padding-top:42px}
+
+.release-card .tag{display:inline-block;white-space:normal}
+.release-card .package-links a{overflow-wrap:anywhere;min-width:0}
+.release-date{overflow-wrap:anywhere}

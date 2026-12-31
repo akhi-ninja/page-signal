@@ -30,7 +30,7 @@
 
 <!-- github-readme-header:end -->
 
-Version 2.0.0 provides native Angular, Vue and React workspaces. React users upgrading from version 1 must migrate from iframe props to the adapter API.
+The stable 2.0.0 packages provide native Angular, Vue and React workspaces. React users upgrading from version 1 must migrate from iframe props to the adapter API.
 
 Identify any type of document and turn PDFs and scanned images into document identities, editable fields, tables, and structured JSON. Use the web workspace, run your own API, or integrate the MIT-licensed packages.
 
@@ -38,18 +38,61 @@ Identify any type of document and turn PDFs and scanned images into document ide
 
 [Open the PDF extractor](https://www.pagesignal.studio/extractor) · [Documentation](https://www.pagesignal.studio/docs) · [What’s New](https://www.pagesignal.studio/releases) · [OpenAPI JSON](https://www.pagesignal.studio/openapi.json) · [Source](https://github.com/akhi-ninja/page-signal)
 
+## Submission SDKs
+
+PageSignal 2.1 is available on npm as a developer preview. Import a text PDF and an Excel schedule of values (SOV), compare conflicting values and trace each decision back to a page or cell. The ten packages are independent of the stable 2.0.0 workspace packages. Use fictional data only.
+
+[Try a sample submission](https://www.pagesignal.studio/insurance/submission.html) · [SDK examples and setup](https://github.com/akhi-ninja/page-signal/tree/main/extensions/submission-suite) · [Submission API contract](https://pagesignal-submissions.vercel.app/openapi.json)
+
+### Run a sample in Node.js
+
+Use Node.js 24.14 or newer. Specify `@2.1.0-preview.1` on each package to reproduce this example, or use `@preview` to follow the preview channel. Omitting the version currently installs an empty npm placeholder.
+
+```sh
+npm install --save-exact @pagesignal/submission@2.1.0-preview.1 @pagesignal/review@2.1.0-preview.1
+```
+
+Save as `review.mjs` and run `node review.mjs`. The sample reports three locations and two discrepancies. Approval and export stay blocked until both are resolved.
+
+```js
+import { exampleFiles, importDocuments } from '@pagesignal/submission';
+import { ReviewSession } from '@pagesignal/review';
+
+const documents = await importDocuments(exampleFiles());
+const session = new ReviewSession(documents);
+const { result, pending } = session.snapshot();
+console.log(result.count, pending.length); // 3 2
+```
+
+### Choose packages for your application
+
+| npm package | Use |
+| --- | --- |
+| [@pagesignal/submission](https://www.npmjs.com/package/@pagesignal/submission/v/2.1.0-preview.1) | Import related documents and compare matching fields |
+| [@pagesignal/sov](https://www.npmjs.com/package/@pagesignal/sov/v/2.1.0-preview.1) | Read Excel and CSV schedules of values with cell references |
+| [@pagesignal/review](https://www.npmjs.com/package/@pagesignal/review/v/2.1.0-preview.1) | Resolve conflicting values, approve and export |
+| [@pagesignal/submission-api](https://www.npmjs.com/package/@pagesignal/submission-api/v/2.1.0-preview.1) | Run the standalone REST service |
+| [@pagesignal/submission-client](https://www.npmjs.com/package/@pagesignal/submission-client/v/2.1.0-preview.1) | Call the service from a trusted backend |
+| [@pagesignal/submission-langgraph](https://www.npmjs.com/package/@pagesignal/submission-langgraph/v/2.1.0-preview.1) | Pause a LangGraph workflow for human review |
+| [@pagesignal/submission-ui](https://www.npmjs.com/package/@pagesignal/submission-ui/v/2.1.0-preview.1) | Embed the review panel in a browser |
+| [@pagesignal/submission-react](https://www.npmjs.com/package/@pagesignal/submission-react/v/2.1.0-preview.1) | Add the review panel to React 18 or 19 |
+| [@pagesignal/submission-angular](https://www.npmjs.com/package/@pagesignal/submission-angular/v/2.1.0-preview.1) | Add the standalone component to Angular 21 |
+| [@pagesignal/submission-vue](https://www.npmjs.com/package/@pagesignal/submission-vue/v/2.1.0-preview.1) | Add the component to Vue 3.3 or later in the 3.x series |
+
+The browser components use a local session. For server-side review, keep credentials on your backend and use the REST client or LangGraph. The hosted preview expires sessions after 15 minutes. Scanned PDFs require OCR first. Use values-only spreadsheets without formulas or macros.
+
 ## PageSignal Enterprise
 
-Developer preview 0.1.0: an open-source enterprise AI and domain engineering framework. Combine evidence-aware document intelligence with deterministic business rules, entity resolution, versioned workflows and industry modules. Existing extraction, Sync, Orchestrator, Agents, Connectors and BuildTrial capabilities remain independent.
+The open-source enterprise framework is available as a source preview. Combine evidence-aware document intelligence with deterministic business rules, entity resolution, versioned workflows and industry modules. Existing extraction, Sync, Orchestrator, Agents, Connectors and BuildTrial capabilities remain independent.
 
-| Source package | Capabilities |
+| Module | Capabilities |
 | --- | --- |
 | `@pagesignal/enterprise` | Evidence contracts, rules, entity matching, workflow storage, EDI, integration events and outbox dispatcher |
 | `@pagesignal/insurance` | Commercial P&C intake, risk records, appetite screening and clearance |
 | `@pagesignal/healthcare` | Administrative intake, coverage, claim drafts and partial FHIR mappings |
 | `@pagesignal/retail` | Procurement, inventory, transfers and landed cost |
 
-Source packages are MIT-licensed developer previews. Registry publication is not verified; use local source installation from the repository rather than assuming npm availability.
+Insurance, Healthcare and Retail are available independently on npm as 0.1.0 previews for Node.js 22 or newer. The shared `@pagesignal/enterprise` framework is available only from source. To work on all four modules together, use the repository checkout.
 
 ```sh
 git clone https://github.com/akhi-ninja/page-signal.git
@@ -59,25 +102,43 @@ npm install --no-save ./platform/enterprise ./extensions/insurance ./extensions/
 
 For durable workflows apply workflow-v1.sql and outbox-v2.sql from platform/enterprise/sql in order to a dedicated development database. Supply a PostgreSQL pool, trusted authorization and immutable definition resolver. The dispatcher uses at-least-once delivery; consumers must deduplicate. Signed webhooks, continuous workers, per-attempt audit and database row-level security remain future work.
 
-[Enterprise source and guides](https://github.com/akhi-ninja/page-signal/tree/development/platform/enterprise)
+[Enterprise source and guides](https://github.com/akhi-ninja/page-signal/tree/main/platform/enterprise)
 
 ## PageSignal Insurance
 
-Commercial P&C developer preview: submission evidence, ACORD-oriented mappings, loss runs, enrichment, entity resolution, clearance, vehicle records and appetite screening. Outputs are review candidates, not binding, rating or policy issuance decisions.
+[Developer preview 0.1.0 on npm](https://www.npmjs.com/package/@pagesignal/insurance/v/0.1.0) · Node.js 22+
 
-[Insurance source and guides](https://github.com/akhi-ninja/page-signal/tree/development/extensions/insurance)
+```sh
+npm install @pagesignal/insurance@0.1.0
+```
+
+Review commercial property and casualty submissions using evidence, ACORD-oriented mappings, loss runs, enrichment, entity resolution, clearance, vehicle records and appetite screening. The reviewer remains responsible for underwriting decisions.
+
+[Insurance source and guides](https://github.com/akhi-ninja/page-signal/tree/main/extensions/insurance)
 
 ## PageSignal Healthcare
 
+[Developer preview 0.1.0 on npm](https://www.npmjs.com/package/@pagesignal/healthcare/v/0.1.0) · Node.js 22+
+
+```sh
+npm install @pagesignal/healthcare@0.1.0
+```
+
 Administrative intake, patient and provider references, coverage, eligibility request drafts, claims and prior authorization drafts. FHIR-shaped mappings are partial and not validated for conformant submission. No clinical decision support, payer adjudication or compliance certification is implied. Use synthetic data for evaluation.
 
-[Healthcare source and guides](https://github.com/akhi-ninja/page-signal/tree/development/extensions/healthcare)
+[Healthcare source and guides](https://github.com/akhi-ninja/page-signal/tree/main/extensions/healthcare)
 
 ## PageSignal Retail
 
+[Developer preview 0.1.0 on npm](https://www.npmjs.com/package/@pagesignal/retail/v/0.1.0) · Node.js 22+
+
+```sh
+npm install @pagesignal/retail@0.1.0
+```
+
 Purchase order and invoice evidence, procurement reconciliation, inventory movement summaries, expiry-aware allocation, warehouse transfer proposals and landed cost allocation. These modules do not post accounting entries or reserve stock.
 
-[Retail source and guides](https://github.com/akhi-ninja/page-signal/tree/development/extensions/retail)
+[Retail source and guides](https://github.com/akhi-ninja/page-signal/tree/main/extensions/retail)
 
 ## Enterprise reference service
 
@@ -539,7 +600,7 @@ LangGraph-powered server-side document workflows for Node.js 22+. Public develop
 [Documentation](https://www.pagesignal.studio/docs#pagesignal-orchestrator) · [Releases](https://www.pagesignal.studio/releases) · [npm](https://www.npmjs.com/package/@pagesignal/orchestrator)
 
 ```bash
-npm install @pagesignal/orchestrator
+npm install @pagesignal/orchestrator@0.1.1
 ```
 
 Supply your own server extraction adapter and rendered page in this integration example.
@@ -638,7 +699,7 @@ PostgreSQL restore recovery is available in v0.1.2. Update both the client SDK a
 
 ## Standalone orchestration preview
 
-The unpublished `@pagesignal/orchestrator` source preview provides server-side LangGraph page workflows with caller-owned extraction and checkpoint adapters. See [installation, migration and security guidance](extensions/orchestrator/README.md). Existing npm consumers do not need to migrate. Hosted production selects its orchestration engine independently of package versions. Do not treat this source preview as an npm release.
+Use [Orchestrator 0.1.1 on npm](https://www.npmjs.com/package/@pagesignal/orchestrator/v/0.1.1) for server-side LangGraph page workflows with your own extraction and checkpoint adapters. For review across multiple property documents, use the [submission workflow](https://www.pagesignal.studio/docs#submission-sdks). See the [Orchestrator integration guide](https://github.com/akhi-ninja/page-signal/tree/main/extensions/orchestrator) for migration guidance.
 
 ## BuildTrial
 
@@ -688,7 +749,13 @@ Add `--verify scripts/check-build.cjs` to exercise each candidate using its temp
 
 ## PageSignal Agents
 
-Experimental Node.js 22+ SDK, version 0.1.0 release candidate. npm publication is pending. Use trusted application-owned agent functions, explicit execution plans, model budgets, field/table specialists, evidence checks and conservative multi-page reconciliation. Hosted Agent Studio is separate from the SDK.
+[Release candidate 0.1.0 on npm](https://www.npmjs.com/package/@pagesignal/agents/v/0.1.0) · Node.js 22+
+
+```sh
+npm install @pagesignal/agents@0.1.0
+```
+
+Use trusted application-owned agent functions, explicit execution plans, model budgets, field/table specialists, evidence checks and conservative multi-page reconciliation. Hosted Agent Studio is separate from the SDK.
 
 ```js
 import { createAgentRegistry, createSupervisor } from '@pagesignal/agents';
@@ -702,7 +769,13 @@ console.log(await run({input:'sample', plan:['inspect']}));
 
 ## PageSignal Connectors
 
-Experimental Node.js 22+ ESM SDK, version 0.1.0 release candidate. npm publication is pending. Supports synthetic connector contracts, explicit mapping, schema validation and deterministic source reconciliation. Custom endpoint simulation does not fetch live URLs. Hosted credential storage and transport are separate features. TypeScript declarations are not included in this candidate.
+[Release candidate 0.1.0 on npm](https://www.npmjs.com/package/@pagesignal/connectors/v/0.1.0) · Node.js 22+
+
+```sh
+npm install @pagesignal/connectors@0.1.0
+```
+
+The ES module supports synthetic connector contracts, explicit mapping, schema validation and deterministic source reconciliation. Custom endpoint simulation does not fetch live URLs. Hosted credential storage and transport are separate features. TypeScript declarations are not included in this candidate.
 
 ```js
 import { createConnectorHub } from '@pagesignal/connectors';
