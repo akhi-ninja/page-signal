@@ -41,6 +41,10 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts
+      - name: Check typed extension consumers and invalid inputs
+        run: |
+          node_modules/.bin/tsc --noEmit --strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes --verbatimModuleSyntax --module nodenext --target ES2022 \
+            extensions/{healthcare,connectors}/type-tests/consumer.mts extensions/{insurance,retail}/types-consumer.mts
       - run: node --test --test-concurrency=1 platform/enterprise/*.integration.mjs
         env:
           ENTERPRISE_TEST_DATABASE_URL: postgresql://enterprise:test-only@localhost:5432/enterprise_test

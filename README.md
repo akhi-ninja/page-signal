@@ -775,7 +775,7 @@ console.log(await run({input:'sample', plan:['inspect']}));
 npm install @pagesignal/connectors@0.1.0
 ```
 
-The ES module supports synthetic connector contracts, explicit mapping, schema validation and deterministic source reconciliation. Custom endpoint simulation does not fetch live URLs. Hosted credential storage and transport are separate features. TypeScript declarations are not included in this candidate.
+The ES module supports synthetic connector contracts, explicit mapping, schema validation and deterministic source reconciliation. Custom endpoint simulation does not fetch live URLs. Hosted credential storage and transport are separate features. The 0.1.0 npm package omits TypeScript declarations. The repository now includes declarations for all five public entry points.
 
 ```js
 import { createConnectorHub } from '@pagesignal/connectors';

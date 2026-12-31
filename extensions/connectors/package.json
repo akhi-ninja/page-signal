@@ -2,19 +2,36 @@
   "name": "@pagesignal/connectors",
   "version": "0.1.0",
   "type": "module",
+  "types": "./index.d.mts",
   "license": "MIT",
   "exports": {
-    ".": "./index.mjs",
-    "./intelligence": "./intelligence.mjs",
-    "./custom": "./custom.mjs",
-    "./catalog": "./catalog.mjs",
-    "./discovery": "./discovery.mjs"
+    ".": {
+      "types": "./index.d.mts",
+      "default": "./index.mjs"
+    },
+    "./intelligence": {
+      "types": "./intelligence.d.mts",
+      "default": "./intelligence.mjs"
+    },
+    "./custom": {
+      "types": "./custom.d.mts",
+      "default": "./custom.mjs"
+    },
+    "./catalog": {
+      "types": "./catalog.d.mts",
+      "default": "./catalog.mjs"
+    },
+    "./discovery": {
+      "types": "./discovery.d.mts",
+      "default": "./discovery.mjs"
+    }
   },
   "engines": {
     "node": ">=22"
   },
   "files": [
     "*.mjs",
+    "*.d.mts",
     "README.md",
     "LICENSE",
     "CATALOG.md",
@@ -22,5 +39,8 @@
   ],
   "publishConfig": {
     "access": "public"
+  },
+  "scripts": {
+    "test:types": "tsc --noEmit --strict --exactOptionalPropertyTypes --noUncheckedIndexedAccess --module nodenext --target ES2022 --verbatimModuleSyntax type-tests/consumer.mts"
   }
 }

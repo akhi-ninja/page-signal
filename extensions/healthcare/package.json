@@ -1,23 +1,41 @@
 {
   "name": "@pagesignal/healthcare",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
+  "types": "./index.d.mts",
   "license": "MIT",
   "exports": {
-    ".": "./index.mjs",
-    "./administrative": "./administrative.mjs",
-    "./coverage": "./coverage.mjs",
-    "./claims": "./claims.mjs",
-    "./fhir": "./fhir.mjs"
+    ".": {
+      "types": "./index.d.mts",
+      "default": "./index.mjs"
+    },
+    "./administrative": {
+      "types": "./administrative.d.mts",
+      "default": "./administrative.mjs"
+    },
+    "./coverage": {
+      "types": "./coverage.d.mts",
+      "default": "./coverage.mjs"
+    },
+    "./claims": {
+      "types": "./claims.d.mts",
+      "default": "./claims.mjs"
+    },
+    "./fhir": {
+      "types": "./fhir.d.mts",
+      "default": "./fhir.mjs"
+    }
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "test:types": "tsc --noEmit --strict --exactOptionalPropertyTypes --noUncheckedIndexedAccess --module nodenext --target ES2022 --verbatimModuleSyntax type-tests/consumer.mts"
   },
   "engines": {
     "node": ">=22"
   },
   "files": [
     "*.mjs",
+    "*.d.mts",
     "!*.test.mjs",
     "*.md",
     "LICENSE",

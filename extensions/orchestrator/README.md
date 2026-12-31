@@ -5,7 +5,7 @@ LangGraph-powered server-side document workflows for Node.js 22+. Public develop
 [Documentation](https://www.pagesignal.studio/docs#pagesignal-orchestrator) · [Releases](https://www.pagesignal.studio/releases) · [npm](https://www.npmjs.com/package/@pagesignal/orchestrator)
 
 ```bash
-npm install @pagesignal/orchestrator
+npm install @pagesignal/orchestrator@0.1.2
 ```
 
 Supply your own server extraction adapter and rendered page in this integration example.

@@ -13,8 +13,12 @@ export interface SubmissionServerOptions {
   principals: readonly SubmissionPrincipal[];
   /** Absolute lifetime from creation. Default 900,000 ms. */
   ttlMs?: number;
-  /** Per-process capacity. Default 16. */
+  /** Per-tenant session capacity. Default 16. */
   maxSessions?: number;
+  /** Rolling request budget per tenant. Default 120. */
+  requestsPerMinute?: number;
+  /** Rolling upload budget per tenant. Default 20. */
+  uploadsPerMinute?: number;
 }
 
 export declare function createSubmissionServer(options: SubmissionServerOptions): Server;
@@ -26,10 +30,10 @@ export interface StoredReview {
   session: Pick<import('@pagesignal/review').ReviewSession, 'snapshot' | 'requests' | 'decide' | 'approve' | 'replace' | 'exportReviewed'>;
 }
 export interface SubmissionStore<T extends StoredReview> {
-  create(id: string, tenant: string, expires: number, view: import('@pagesignal/review').ReviewSnapshot, capacity: number): Promise<boolean>;
+  create(id: string, tenant: string, expires: number, view: import('@pagesignal/review').ReviewSnapshot, capacity: number, actor: string): Promise<boolean>;
   read(id: string, tenant: string): Promise<T | undefined>;
   /** Compare the stored version with the one in entry. A null snapshot requests deletion. */
-  commit(id: string, entry: T, next: import('@pagesignal/review').ReviewSnapshot | null): Promise<boolean>;
+  commit(id: string, entry: T, next: import('@pagesignal/review').ReviewSnapshot | null, actor: string): Promise<boolean>;
 }
 export declare function createHostedHandler<T extends StoredReview>(
   options: SubmissionServerOptions,

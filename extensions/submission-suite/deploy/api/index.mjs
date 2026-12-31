@@ -13,8 +13,14 @@ export default async function handler(req, res) {
       res.writeHead(401).end();
       return;
     }
-    const deleted = await cleanup();
-    res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ deleted }));
+    try {
+      const deleted = await cleanup();
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ deleted }));
+    } catch (error) {
+      const failed = Number.isSafeInteger(error?.failed) ? error.failed : 1;
+      const deleted = Number.isSafeInteger(error?.archived) ? error.archived : 0;
+      res.writeHead(503, { 'Content-Type': 'application/json' }).end(JSON.stringify({ deleted, failed }));
+    }
     return;
   }
   return handle(req, res);

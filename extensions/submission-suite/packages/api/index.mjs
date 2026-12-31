@@ -1,8 +1,10 @@
+import { tenantLimits } from './limits.mjs';
+import { restore } from './session.mjs';
 import { createServer } from 'node:http';
 import { randomUUID, createHash, timingSafeEqual } from 'node:crypto';
 import openapi from './openapi.json' with { type: 'json' };
-import { readSov } from '@pagesignal/sov/node';
-import { importDocuments, reconcile } from '@pagesignal/submission/node';
+import { parseUpload, ParserFailure } from './parser.mjs';
+import { reconcile } from '@pagesignal/submission/node';
 import { ReviewSession } from '@pagesignal/review';
 
 const MiB = 1024 * 1024;
@@ -96,33 +98,58 @@ function file(input, scheduleOnly = false) {
   const bytes = Buffer.from(base64, 'base64');
   if (bytes.length > 5 * MiB) throw new ApiError(413, 'TOO_LARGE', 'Each file must fit in 5 MiB.');
   requireInput(bytes.toString('base64') === base64, 'Use padded standard base64 without whitespace.');
-  return { name, bytes };
+  return { name, bytes: new Uint8Array(bytes) };
 }
-async function parse(operation) {
-  try { return await operation(); }
+function parse(operation) {
+  try { return operation(); }
   catch (error) {
     if (error instanceof ApiError) throw error;
     throw new ApiError(422, 'INVALID_DOCUMENT', 'Check the file format, text layer, schedule headers and values.');
   }
 }
 
-async function documents(body) {
-  requireInput(Array.isArray(body.files) && body.files.length > 0 && body.files.length <= 10, 'Supply 1–10 files.');
-  const files = body.files.map(input => {
-    const { name, bytes } = file(input);
-    return new File([bytes], name);
-  });
-  return parse(() => importDocuments(files));
+async function upload(res, kind, files) {
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  res.once('close', cancel);
+  try {
+    if (res.destroyed) cancel();
+    return await parseUpload(kind, files, controller.signal);
+  } catch (error) {
+    if (error instanceof ParserFailure) throw new ApiError(error.status, error.code, error.message);
+    throw error;
+  } finally {
+    res.off('close', cancel);
+  }
 }
 
-function send(res, status, body) {
+async function documents(body, res) {
+  requireInput(Array.isArray(body.files) && body.files.length > 0 && body.files.length <= 10, 'Supply 1–10 files.');
+  return upload(res, 'documents', body.files.map(input => file(input)));
+}
+
+// Reconciliation can repeat evidence across findings, pending items and
+// review history. Measure the actual wire representation, including wrappers.
+function serialize(body) {
+  const json = JSON.stringify(body);
+  if (Buffer.byteLength(json) > 4 * MiB) {
+    throw new ApiError(413, 'TOO_LARGE', 'Response exceeds 4 MiB. Try a smaller submission.');
+  }
+  return json;
+}
+
+function sendSerialized(res, status, json) {
   res.writeHead(status, {
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
     ...(status === 401 ? { 'WWW-Authenticate': 'Bearer' } : {}),
     ...(status === 204 ? {} : { 'Content-Type': 'application/json; charset=utf-8' })
   });
-  res.end(status === 204 ? undefined : JSON.stringify(body));
+  res.end(json);
+}
+
+function send(res, status, body) {
+  sendSerialized(res, status, status === 204 ? undefined : serialize(body));
 }
 
 /** Single-process reference server for fictional data. The caller owns listen() and close(). */
@@ -137,12 +164,16 @@ export function createHostedHandler(options, store) {
   return server.listeners('request')[0];
 }
 
-function makeServer({ principals, ttlMs = 900_000, maxSessions = 16 } = {}, store) {
+function makeServer({ principals, ttlMs = 900_000, maxSessions = 16, requestsPerMinute = 120, uploadsPerMinute = 20 } = {}, store) {
   const access = configure(principals);
   if (!Number.isSafeInteger(ttlMs) || ttlMs < 1 || ttlMs > 86_400_000 ||
       !Number.isSafeInteger(maxSessions) || maxSessions < 1 || maxSessions > 256) {
     throw new RangeError('Invalid session limits.');
   }
+  if (![requestsPerMinute, uploadsPerMinute].every(n => Number.isSafeInteger(n) && n > 0 && n <= 10000)) {
+    throw new RangeError('Invalid tenant rate limits.');
+  }
+  const limits = store?.limits ?? tenantLimits();
   const sessions = new Map();
   let active = 0;
   function remove(id) {
@@ -169,44 +200,69 @@ function makeServer({ principals, ttlMs = 900_000, maxSessions = 16 } = {}, stor
     const { tenant, actor, readOnly } = principal;
     if (readOnly && method !== 'GET') throw new ApiError(403, 'READ_ONLY', 'Write access required.');
 
+    const create = method === 'POST' && pathname === '/v1/submissions';
+    const incoming = create || (method === 'POST' && pathname === '/v1/sov') || method === 'PUT';
+    const reservation = create ? randomUUID() : undefined;
+    const denied = await limits.admit(tenant, {
+      id: reservation, upload: incoming, maxSessions, requestsPerMinute, uploadsPerMinute
+    });
+    if (denied === 'RATE_LIMIT') {
+      res.setHeader('Retry-After', '60');
+      throw new ApiError(429, 'RATE_LIMIT', 'Tenant rate limit reached. Retry in one minute.');
+    }
+    if (denied) throw new ApiError(503, 'CAPACITY', 'Tenant at session capacity.');
+
     if (method === 'POST' && pathname === '/v1/sov') {
-      const { name, bytes } = file(await jsonBody(req, 8 * MiB), true);
-      const rows = await parse(() => readSov(bytes, name));
+      const schedule = file(await jsonBody(req, 8 * MiB), true);
+      const rows = await upload(res, 'sov', [schedule]);
       return send(res, 200, { rows });
     }
-    if (method === 'POST' && pathname === '/v1/submissions') {
-      const body = await jsonBody(req, 16 * MiB);
-      object(body, ['files']);
-      const docs = await documents(body);
-      if (sessions.size >= maxSessions) throw new ApiError(503, 'CAPACITY', 'Server at session capacity.');
-      const session = await parse(() => new ReviewSession(docs));
-      const initial = session.snapshot();
-      reserveReview(initial.history.length, initial.result);
-      const id = randomUUID();
-      const expires = Date.now() + ttlMs;
-      if (store) {
-        if (!await store.create(id, tenant, expires, initial, maxSessions)) {
-          throw new ApiError(503, 'CAPACITY', 'Server at session capacity.');
+    if (create) {
+      const id = reservation;
+      let retain = false;
+      try {
+        const body = await jsonBody(req, 16 * MiB);
+        object(body, ['files']);
+        const docs = await documents(body, res);
+        const session = parse(() => new ReviewSession(docs));
+        const initial = session.snapshot();
+        reserveReview(initial.history.length, initial.result);
+        const response = serialize({ id, ...initial });
+        const expires = Date.now() + ttlMs;
+        if (await limits.activate(tenant, id, expires)) {
+          throw new ApiError(503, 'CAPACITY', 'Reservation expired.');
         }
-      } else {
-        const timer = setTimeout(() => remove(id), ttlMs).unref();
-        sessions.set(id, { session, tenant, expires, timer });
+        if (store) {
+          // An interrupted storage write may have succeeded. Keep its lease until
+          // expiry unless the store explicitly confirms no record was created.
+          retain = true;
+          if (!await store.create(id, tenant, expires, initial, maxSessions, actor)) {
+            retain = false;
+            throw new ApiError(503, 'CAPACITY', 'Server at session capacity.');
+          }
+        } else {
+          const timer = setTimeout(() => remove(id), ttlMs).unref();
+          sessions.set(id, { session, tenant, expires, timer });
+          retain = true;
+        }
+        res.setHeader('Location', '/v1/submissions/' + id);
+        return sendSerialized(res, 201, response);
+      } finally {
+        if (!retain) await limits.release(tenant, id);
       }
-      res.setHeader('Location', '/v1/submissions/' + id);
-      return send(res, 201, { id, ...initial });
     }
 
     const match = /^\/v1\/submissions\/([a-f0-9-]{36})(?:\/(decisions|approve|requests|export))?$/.exec(pathname);
     if (!match) throw new ApiError(404, 'NOT_FOUND', 'Unknown resource.');
     const [, id, action] = match;
     const entry = available(store ? await store.read(id, tenant) : sessions.get(id), tenant);
-    const { session } = entry;
     async function commit(next) {
-      if (store && !await store.commit(id, entry, next)) {
+      if (store && !await store.commit(id, entry, next, actor)) {
         throw new ApiError(409, 'VERSION_CONFLICT', 'Reload the current submission before writing.');
       }
     }
     if (method === 'GET') {
+      const { session } = entry;
       if (!action) return send(res, 200, { id, ...session.snapshot() });
       if (action === 'requests') return send(res, 200, { text: session.requests() });
       if (action === 'export') {
@@ -217,9 +273,12 @@ function makeServer({ principals, ttlMs = 900_000, maxSessions = 16 } = {}, stor
     if (method === 'DELETE' && !action) {
       const versions = searchParams.getAll('version');
       requireInput(versions.length === 1 && /^\d+$/.test(versions[0]), 'Supply one version query parameter.');
-      checkVersion(session.snapshot().version, Number(versions[0]));
+      checkVersion(entry.session.snapshot().version, Number(versions[0]));
       if (store) await commit(null);
       else remove(id);
+      // The case has already been deleted. A failed quota update can only
+      // delay slot reuse until lease expiry, not undo the deletion.
+      await limits.release(tenant, id).catch(() => {});
       return send(res, 204);
     }
     const replace = method === 'PUT' && !action;
@@ -229,10 +288,11 @@ function makeServer({ principals, ttlMs = 900_000, maxSessions = 16 } = {}, stor
     const body = await jsonBody(req, replace ? 16 * MiB : 32 * 1024);
     object(body, replace ? ['version', 'files'] : action === 'approve' ? ['version'] :
       ['version', 'id', 'action', 'index', 'note']);
-    checkVersion(session.snapshot().version, body.version);
-    const docs = replace ? await documents(body) : null;
+    checkVersion(entry.session.snapshot().version, body.version);
+    const docs = replace ? await documents(body, res) : null;
     // A concurrent request may have replaced or deleted this session while parsing the body.
-    const state = available(store ? entry : sessions.get(id), tenant).session.snapshot();
+    const { session } = available(store ? entry : sessions.get(id), tenant);
+    const state = session.snapshot();
     checkVersion(state.version, body.version);
     if (state.history.length >= maxHistory) throw new ApiError(409, 'HISTORY_LIMIT', 'Start a fresh review.');
     if (action === 'approve' && state.signoff) {
@@ -257,15 +317,26 @@ function makeServer({ principals, ttlMs = 900_000, maxSessions = 16 } = {}, stor
         throw new ApiError(422, 'INVALID_DECISION', 'Check the finding ID, action and allowed source index.');
       }
     } else if (replace) {
-      next = await parse(() => {
+      next = parse(() => {
         reserveReview(state.history.length + 1, reconcile(docs));
         return session.replace(docs, body.version);
       });
     } else {
       next = session.approve(actor, body.version);
     }
+    // Keep SDK edits and the wire-size preflight synchronous. A local handler
+    // must restore the previous state before any competing request can run.
+    // Hosted reads are detached and only the conditional commit makes them live.
+    let response;
+    try {
+      response = serialize({ id, ...next });
+      if (next.signoff) serialize(session.exportReviewed());
+    } catch (error) {
+      if (!store) entry.session = restore(state);
+      throw error;
+    }
     if (store) await commit(next);
-    return send(res, 200, { id, ...next });
+    return sendSerialized(res, 200, response);
   }
 
   const server = createServer({ requestTimeout: 30_000 }, async (req, res) => {
