@@ -2,10 +2,11 @@ import { createServer } from 'node:http';
 import { randomUUID, createHash, timingSafeEqual } from 'node:crypto';
 import openapi from './openapi.json' with { type: 'json' };
 import { readSov } from '@pagesignal/sov/node';
-import { importDocuments } from '@pagesignal/submission/node';
+import { importDocuments, reconcile } from '@pagesignal/submission/node';
 import { ReviewSession } from '@pagesignal/review';
 
 const MiB = 1024 * 1024;
+const maxHistory = 256;
 const validName = s => typeof s === 'string' && s.trim() && s.length <= 80 && !/[\x00-\x1f\x7f]/.test(s);
 const digest = token => createHash('sha256').update(token).digest();
 
@@ -27,6 +28,28 @@ function object(value, keys) {
 function checkVersion(actual, expected) {
   requireInput(Number.isSafeInteger(expected) && expected >= 1, 'Supply the integer version from the latest snapshot.');
   if (actual !== expected) throw new ApiError(409, 'VERSION_CONFLICT', 'Reload the current submission before writing.');
+}
+
+// Reserve a decision per unresolved finding and the final approval. A failed
+// capacity check must never change a local session or write a hosted record.
+function reserveReview(historyLength, result) {
+  const pending = result.findings.filter(f => f.status !== 'resolved').length;
+  if (historyLength + pending + 1 > maxHistory) {
+    throw new ApiError(409, 'HISTORY_LIMIT', 'Too little review history remains. Supply corrected files or start a smaller review.');
+  }
+}
+
+function checkDecisionCapacity(state, { id, action, index }) {
+  const findings = state.result.findings;
+  const target = findings.find(f => f.id === id);
+  if (!target || (action === 'select' && !target.allowed.includes(index)) ||
+      (action === 'reopen' && !target.decision)) return; // Let the SDK reject invalid commands.
+  // Selecting a component can reopen a location total or the overall total.
+  // Reconcile detached evidence instead of assuming a decision closes one item.
+  const decisions = new Map(findings.filter(f => f.decision).map(f => [f.id, f.decision]));
+  if (action === 'reopen') decisions.delete(id);
+  else decisions.set(id, { action, index, sources: target.sources });
+  reserveReview(state.history.length + 1, reconcile(state.documents, decisions));
 }
 
 function configure(principals) {
@@ -77,7 +100,10 @@ function file(input, scheduleOnly = false) {
 }
 async function parse(operation) {
   try { return await operation(); }
-  catch { throw new ApiError(422, 'INVALID_DOCUMENT', 'Check the file format, text layer, schedule headers and values.'); }
+  catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(422, 'INVALID_DOCUMENT', 'Check the file format, text layer, schedule headers and values.');
+  }
 }
 
 async function documents(body) {
@@ -154,10 +180,12 @@ function makeServer({ principals, ttlMs = 900_000, maxSessions = 16 } = {}, stor
       const docs = await documents(body);
       if (sessions.size >= maxSessions) throw new ApiError(503, 'CAPACITY', 'Server at session capacity.');
       const session = await parse(() => new ReviewSession(docs));
+      const initial = session.snapshot();
+      reserveReview(initial.history.length, initial.result);
       const id = randomUUID();
       const expires = Date.now() + ttlMs;
       if (store) {
-        if (!await store.create(id, tenant, expires, session.snapshot(), maxSessions)) {
+        if (!await store.create(id, tenant, expires, initial, maxSessions)) {
           throw new ApiError(503, 'CAPACITY', 'Server at session capacity.');
         }
       } else {
@@ -165,7 +193,7 @@ function makeServer({ principals, ttlMs = 900_000, maxSessions = 16 } = {}, stor
         sessions.set(id, { session, tenant, expires, timer });
       }
       res.setHeader('Location', '/v1/submissions/' + id);
-      return send(res, 201, { id, ...session.snapshot() });
+      return send(res, 201, { id, ...initial });
     }
 
     const match = /^\/v1\/submissions\/([a-f0-9-]{36})(?:\/(decisions|approve|requests|export))?$/.exec(pathname);
@@ -206,7 +234,7 @@ function makeServer({ principals, ttlMs = 900_000, maxSessions = 16 } = {}, stor
     // A concurrent request may have replaced or deleted this session while parsing the body.
     const state = available(store ? entry : sessions.get(id), tenant).session.snapshot();
     checkVersion(state.version, body.version);
-    if (state.history.length >= 256) throw new ApiError(409, 'HISTORY_LIMIT', 'Start a fresh review.');
+    if (state.history.length >= maxHistory) throw new ApiError(409, 'HISTORY_LIMIT', 'Start a fresh review.');
     if (action === 'approve' && state.signoff) {
       throw new ApiError(409, 'ALREADY_REVIEWED', 'This revision is already signed off.');
     }
@@ -222,12 +250,17 @@ function makeServer({ principals, ttlMs = 900_000, maxSessions = 16 } = {}, stor
         'Expected a finding ID, action, note and a source index for selections.');
       const { action: choice, note, index } = body;
       try {
+        checkDecisionCapacity(state, body);
         next = session.decide(body.id, { action: choice, note, index, reviewer: actor }, body.version);
-      } catch {
+      } catch (error) {
+        if (error instanceof ApiError) throw error;
         throw new ApiError(422, 'INVALID_DECISION', 'Check the finding ID, action and allowed source index.');
       }
     } else if (replace) {
-      next = await parse(() => session.replace(docs, body.version));
+      next = await parse(() => {
+        reserveReview(state.history.length + 1, reconcile(docs));
+        return session.replace(docs, body.version);
+      });
     } else {
       next = session.approve(actor, body.version);
     }
