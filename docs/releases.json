@@ -54,6 +54,16 @@
   },
   "sync": [
     {
+      "version": "0.1.3",
+      "date": "2026-12-31",
+      "title": "Keep other records syncing after an oversized edit",
+      "summary": "If one edit is too large to send, Sync keeps the draft on the device and continues with the rest of the queue.",
+      "notes": [
+        "The HTTP transport checks the full mutation against a 64 KiB UTF-8 limit. A server response of HTTP 413 triggers the same recovery.",
+        "Find the draft in `conflicts` with reason `mutation_too_large`. Use `resolve(id, shorterValue)` to retry or `resolve(id)` to keep the server value."
+      ]
+    },
+    {
       "version": "0.1.2",
       "date": "2026-11-26",
       "title": "Recover sync after a database restore",
@@ -88,6 +98,16 @@
   ],
   "orchestrator": [
     {
+      "version": "0.1.2",
+      "date": "2026-12-31",
+      "title": "Retry a corrected approval without repeating extraction",
+      "summary": "Orchestrator validates edited fields and review notes before a LangGraph workflow resumes. An invalid edit leaves the review paused.",
+      "notes": [
+        "Correct the rejected values and call `resume` again with the original workflow configuration and checkpointer.",
+        "The retry reuses the extracted result. Existing integrations can keep their current adapters."
+      ]
+    },
+    {
       "version": "0.1.1",
       "date": "2026-11-26",
       "title": "PageSignal Orchestrator — documentation update",
@@ -110,6 +130,19 @@
     }
   ],
   "platformUpdates": [
+    {
+      "id": "review-hardening",
+      "date": "2026-12-31",
+      "title": "Review and validation changes in the repository",
+      "status": "Source update",
+      "summary": "These changes are on GitHub. The affected npm packages still contain the previous implementations.",
+      "notes": [
+        "The review panel remembers an unfinished reason when you switch findings. Vue and Angular disable export until a listener is attached.",
+        "LangGraph hosts can supply `withThreadLock` to coordinate review commands across workers. The host provides the shared lock or transaction.",
+        "Agents reject invalid labels. Connectors check evidence and source identity. Insurance validates location lists and Retail normalizes purchase references."
+      ],
+      "pullRequest": 163
+    },
     {
       "id": "enterprise-insurance-demo",
       "date": "2026-12-10",
@@ -151,12 +184,17 @@
     },
     {
       "name": "healthcare",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "title": "PageSignal Healthcare",
       "status": "Published on npm · Developer preview",
-      "summary": "Prepare administrative intake, review evidence, draft claims and map coverage references using synthetic data.",
+      "summary": "Healthcare checks the service date on every claim line before FHIR export. The root module and all four subpaths now include TypeScript declarations.",
       "npm": true,
-      "published": true
+      "published": true,
+      "date": "2026-12-31",
+      "notes": [
+        "Use a valid calendar date in `YYYY-MM-DD` format. Timestamps and impossible dates raise a validation error.",
+        "Install `0.1.1` or use `@preview`. The untagged install still selects `0.1.0`. Use synthetic records only."
+      ]
     },
     {
       "name": "retail",
@@ -201,6 +239,18 @@
       "submission-react",
       "submission-angular",
       "submission-vue"
-    ]
+    ],
+    "date": "2026-12-30",
+    "patches": {
+      "submission-api": {
+        "version": "2.1.0-preview.2",
+        "date": "2026-12-31",
+        "notes": [
+          "Each tenant defaults to 16 active sessions, 120 requests and 20 uploads per rolling minute. A 429 response includes `Retry-After`.",
+          "Upload workers limit parsing time and heap use. The API checks the 4 MiB response limit before saving changes and reserves history space for review and approval.",
+          "The optional `/durable` adapter coordinates writes across replicas. It keeps audit receipts without document contents for 30 days after closure by default."
+        ]
+      }
+    }
   }
 }

@@ -11,3 +11,13 @@
 .release-card .tag{display:inline-block;white-space:normal}
 .release-card .package-links a{overflow-wrap:anywhere;min-width:0}
 .release-date{overflow-wrap:anywhere}
+
+.preview-links{display:flex;align-items:center;flex-wrap:wrap;gap:10px 24px;padding:20px 0;border-bottom:1px solid var(--line)}
+.preview-links a{font-size:15px;font-weight:650;text-decoration:none;color:var(--ink);padding:6px 0}
+.preview-links a:hover{color:var(--purple);text-decoration:underline}
+.preview-links a span{display:inline-block;padding:2px 6px;margin-left:4px;color:#582ca1;background:var(--soft);border-radius:5px;font:13px/1.45 ui-monospace,monospace}
+.release-card code{overflow-wrap:anywhere}
+@media(max-width:760px){
+ .preview-links{display:grid;gap:4px;padding:18px 0}
+ .preview-links a{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:9px 0}
+}
