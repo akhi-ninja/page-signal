@@ -40,3 +40,16 @@ h3{font-size:18px;margin:0 0 8px}p{margin:0 0 14px;color:var(--muted)}
 .product .package-icon svg{width:28px;height:28px}
 .directory li{display:flex;align-items:center;gap:12px}
 .directory li div{min-width:0;overflow-wrap:anywhere}
+
+/* Keep each release channel together in the package directory. */
+.directory > h3{margin-top:32px}
+.directory ul{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));background:white;gap:0;border:1px solid var(--line)}
+.directory li{box-shadow:0 0 0 1px var(--line)}
+.submission-packages{margin:32px 0;padding:clamp(16px,3vw,28px);background:#f0eaff;border:1px solid #ded3fa;border-radius:14px}
+.submission-packages h3{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:23px;letter-spacing:-.03em}
+.submission-packages h3 span{font:600 13px/1.6 ui-monospace,monospace;letter-spacing:0;background:#fff;color:var(--brand);padding:2px 8px;border-radius:6px}
+.submission-packages p{max-width:78ch}
+.submission-packages pre{width:fit-content;max-width:100%;padding:12px 16px;background:#151633;color:#f4efff;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:clamp(12px,3.5vw,14px)}
+.submission-packages .actions{margin:16px 0 22px;font-size:14px;font-weight:650}
+.directory .submission-packages ul{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+@media(max-width:700px){.directory .submission-packages ul{grid-template-columns:1fr}}
